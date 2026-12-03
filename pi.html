@@ -1364,6 +1364,15 @@ const Audit = {
   }
 };
 
+/* ---------------------------- QUERY HELPERS (no composite index needed) ---------------------------- */
+function sortByDateDesc(rows){ return rows.sort((a,b)=> dateFromTS(b.date) - dateFromTS(a.date)); }
+function withTimeout(promise, ms, label){
+  return Promise.race([
+    promise,
+    new Promise((_,rej)=>setTimeout(()=>rej(new Error((label||'Request')+' timed out. Check your internet connection and Firestore rules.')), ms||20000))
+  ]);
+}
+
 /* ---------------------------- DATA ACCESS LAYER (DAL) ---------------------------- */
 const CustomersDAL = {
   col: () => collection(db,'customers'),
@@ -1508,14 +1517,14 @@ const BillsDAL = {
     return { results, lastDoc: docs.length? docs[docs.length-1] : null };
   },
   async listByCustomer(customerId){
-    const q = query(collection(db,'bills'), where('customerId','==',customerId), orderBy('date','desc'));
-    const snap = await getDocs(q);
-    return snap.docs.map(d=>({id:d.id,...d.data()}));
+    const q = query(collection(db,'bills'), where('customerId','==',customerId));
+    const snap = await withTimeout(getDocs(q), 20000, 'Loading bills');
+    return sortByDateDesc(snap.docs.map(d=>({id:d.id,...d.data()})));
   },
   async listByProduct(productId){
-    const q = query(collection(db,'bills'), where('productIds','array-contains',productId), orderBy('date','desc'));
-    const snap = await getDocs(q);
-    return snap.docs.map(d=>({id:d.id,...d.data()}));
+    const q = query(collection(db,'bills'), where('productIds','array-contains',productId));
+    const snap = await withTimeout(getDocs(q), 20000, 'Loading bills');
+    return sortByDateDesc(snap.docs.map(d=>({id:d.id,...d.data()})));
   },
   async listAllInRange(fromDate, toDate){
     // Used for dashboard/reports aggregation. Bounded by date range to avoid full-collection scans.
@@ -1610,14 +1619,14 @@ const PurchaseBillsDAL = {
     return { results, lastDoc: docs.length? docs[docs.length-1] : null };
   },
   async listBySupplier(supplierId){
-    const q = query(collection(db,'purchaseBills'), where('supplierId','==',supplierId), orderBy('date','desc'));
-    const snap = await getDocs(q);
-    return snap.docs.map(d=>({id:d.id,...d.data()}));
+    const q = query(collection(db,'purchaseBills'), where('supplierId','==',supplierId));
+    const snap = await withTimeout(getDocs(q), 20000, 'Loading purchases');
+    return sortByDateDesc(snap.docs.map(d=>({id:d.id,...d.data()})));
   },
   async listByProduct(productId){
-    const q = query(collection(db,'purchaseBills'), where('productIds','array-contains',productId), orderBy('date','desc'));
-    const snap = await getDocs(q);
-    return snap.docs.map(d=>({id:d.id,...d.data()}));
+    const q = query(collection(db,'purchaseBills'), where('productIds','array-contains',productId));
+    const snap = await withTimeout(getDocs(q), 20000, 'Loading purchases');
+    return sortByDateDesc(snap.docs.map(d=>({id:d.id,...d.data()})));
   },
   async all(){
     const snap = await getDocs(collection(db,'purchaseBills'));
@@ -2969,10 +2978,10 @@ const CustomerDetail = {
     document.getElementById('cdMeta').textContent = '';
     document.getElementById('cdKPIs').innerHTML = '';
     document.getElementById('cdInsights').innerHTML = '';
-    document.getElementById('cdHistoryBody').innerHTML = '<tr><td colspan="7" class="text-mut">Loading…</td></tr>';
+    document.getElementById('cdHistoryBody').innerHTML = '<tr><td colspan="12" class="text-mut">Loading…</td></tr>';
     let c, bills;
     try{
-      c = State.customers.find(x=>x.id===id) || await CustomersDAL.get(id);
+      c = State.customers.find(x=>x.id===id) || await withTimeout(CustomersDAL.get(id), 20000, 'Loading customer');
       if(!c){
         document.getElementById('cdName').textContent = 'Customer not found';
         document.getElementById('cdMeta').textContent = 'This customer may have been deleted.';
@@ -2984,7 +2993,7 @@ const CustomerDetail = {
       console.error('CustomerDetail.open failed', e);
       document.getElementById('cdName').textContent = c? (c.name + (c.firmName? ' — '+c.firmName : '')) : 'Customer';
       document.getElementById('cdMeta').textContent = '';
-      document.getElementById('cdHistoryBody').innerHTML = '<tr><td colspan="7" class="text-mut">Failed to load purchase history: '+(e.message||e)+'</td></tr>';
+      document.getElementById('cdHistoryBody').innerHTML = '<tr><td colspan="12" class="text-mut">Failed to load purchase history: '+(e.message||e)+'</td></tr>';
       Toast.show('Failed to load customer details: '+(e.message||e),'err');
       return;
     }
