@@ -530,6 +530,12 @@ tr.age-red td:first-child{box-shadow:inset 4px 0 0 #d9382d;}
           </div>
         </div>
 
+        <div class="section-title">Overall Top Products <span style="font-weight:400;font-size:12px;color:var(--text-mut,#6b7686);">(all time)</span> <span><select id="dashOverallRankBy" onchange="Dashboard.renderOverallTopProducts()" style="padding:5px 8px;border-radius:6px;border:1px solid var(--border);font-size:12px;"><option value="units">By Units</option><option value="revenue">By Revenue</option><option value="profit">By Profit</option></select></span></div>
+        <div class="chart-card">
+          <div class="chart-card-head"><div class="chart-card-title"><span class="material-symbols-outlined">emoji_events</span>Best sellers since the first bill</div></div>
+          <div id="dashOverallTopProducts"><div class="text-mut small">Loading…</div></div>
+        </div>
+
         <div class="section-title">Recent Activity <span><a href="#" onclick="Router.go('bills');return false;" class="small" style="color:var(--orange);font-weight:700;">View All Bills →</a></span></div>
         <div class="chart-card" id="dashRecentActivity"></div>
 
@@ -1977,6 +1983,7 @@ const Dashboard = {
     safe('renderPaymentChart', ()=> this.renderPaymentChart(m.byMode));
     safe('renderCategoryChart', ()=> this.renderCategoryChart(m.byCategory));
     safe('renderTopProducts', ()=> this.renderTopProducts(topProdArr));
+    this.loadOverallTopProducts(true);
     safe('renderTopSales', ()=> this.renderTopSales(Object.values(m.bySalesLead).sort((a,b)=>b.revenue-a.revenue)));
     safe('renderSegmentChart', ()=> this.renderSegmentChart());
     safe('renderRecentActivity', ()=> this.renderRecentActivity(monthBills));
@@ -2094,6 +2101,42 @@ const Dashboard = {
           <div class="top-row-bar"><div class="top-row-bar-fill" style="width:${Math.max(6,(p.units/max*100))}%"></div></div>
         </div>
         <div class="top-row-val">${p.units} u</div>
+      </div>`).join('');
+  },
+  _overall: null,
+  async loadOverallTopProducts(force){
+    const box = document.getElementById('dashOverallTopProducts');
+    if(!box) return;
+    try{
+      if(force || !this._overall){
+        const bills = await withTimeout(BillsDAL.listAllInRange(new Date(2000,0,1), new Date()), 30000, 'Loading all-time bills');
+        this._overall = Object.values(Analytics.aggregateBills(bills).byProduct);
+      }
+      this.renderOverallTopProducts();
+    }catch(e){
+      console.error('Overall top products failed', e);
+      box.innerHTML = `<div class="text-mut small">Could not load overall top products: ${e.message||e}</div>`;
+    }
+  },
+  renderOverallTopProducts(){
+    const box = document.getElementById('dashOverallTopProducts');
+    if(!box) return;
+    const arr = this._overall || [];
+    let by = (document.getElementById('dashOverallRankBy')||{}).value || 'units';
+    if(by==='profit' && !isAdmin()) by = 'units';
+    if(!arr.length){ box.innerHTML = `<div class="text-mut small">No sales recorded yet.</div>`; return; }
+    const top = arr.slice().sort((a,b)=>(b[by]||0)-(a[by]||0)).slice(0,10);
+    const max = top[0][by] || 1;
+    const fmt = p => by==='units' ? `${p.units} u` : money(p[by]);
+    box.innerHTML = top.map((p,i)=>`
+      <div class="top-row">
+        <div class="top-row-rank">${i+1}</div>
+        <div class="top-row-body">
+          <div class="top-row-name">${p.name||'—'}</div>
+          <div class="top-row-bar"><div class="top-row-bar-fill" style="width:${Math.max(4,((p[by]||0)/max*100))}%"></div></div>
+          <div class="small text-mut" style="margin-top:3px;">${p.units} units · ${money(p.revenue)} revenue${isAdmin()? ' · '+money(p.profit)+' profit' : ''}</div>
+        </div>
+        <div class="top-row-val">${fmt(p)}</div>
       </div>`).join('');
   },
   renderTopSales(topSalesArr){
