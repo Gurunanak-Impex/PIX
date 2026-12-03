@@ -532,7 +532,7 @@ tr.age-red td:first-child{box-shadow:inset 4px 0 0 #d9382d;}
 
         <div class="section-title">Overall Top Products <span style="font-weight:400;font-size:12px;color:var(--text-mut,#6b7686);">(all time)</span> <span><select id="dashOverallRankBy" onchange="Dashboard.renderOverallTopProducts()" style="padding:5px 8px;border-radius:6px;border:1px solid var(--border);font-size:12px;"><option value="units">By Units</option><option value="revenue">By Revenue</option><option value="profit">By Profit</option></select></span></div>
         <div class="chart-card">
-          <div class="chart-card-head"><div class="chart-card-title"><span class="material-symbols-outlined">emoji_events</span>Best sellers since the first bill</div></div>
+          <div class="chart-card-head"><div class="chart-card-title"><span class="material-symbols-outlined">emoji_events</span>Every product sold since the first bill <span id="dashOverallCount" class="small text-mut" style="margin-left:6px;"></span></div></div>
           <div id="dashOverallTopProducts"><div class="text-mut small">Loading…</div></div>
         </div>
 
@@ -2125,7 +2125,9 @@ const Dashboard = {
     let by = (document.getElementById('dashOverallRankBy')||{}).value || 'units';
     if(by==='profit' && !isAdmin()) by = 'units';
     if(!arr.length){ box.innerHTML = `<div class="text-mut small">No sales recorded yet.</div>`; return; }
-    const top = arr.slice().sort((a,b)=>(b[by]||0)-(a[by]||0)).slice(0,10);
+    const top = arr.slice().sort((a,b)=>(b[by]||0)-(a[by]||0));
+    const cnt = document.getElementById('dashOverallCount'); if(cnt) cnt.textContent = `(${top.length} products)`;
+    box.style.maxHeight='520px'; box.style.overflowY='auto'; box.style.paddingRight='6px';
     const max = top[0][by] || 1;
     const fmt = p => by==='units' ? `${p.units} u` : money(p[by]);
     box.innerHTML = top.map((p,i)=>`
@@ -3074,7 +3076,24 @@ const CustomerDetail = {
       kpi('Oldest Pending Bill', pendBills.length ? (oldestDays+' days') : '—', pendBills.length ? 'Since '+fmtDate(oldestBill.date) : 'Nothing pending')
     ].join('');
 
+    try{
+    document.getElementById('cdHistoryBody').innerHTML = bills.map(b=>{ try{
+      const ag = BillsList.aging(b);
+      const owing = b.status!=='void' && (b.balance||0)>0;
+      return `<tr${ag && ag.stage!=='normal' ? ` class="age-${ag.stage}"` : ''}><td>${fmtDate(b.date)}</td><td>${b.billNumber}</td><td>${(b.items||[]).map(i=>i.productNameSnapshot).join(', ')}</td>
+      <td>${money(b.grandTotal)}</td><td>${isAdmin()?money(b.totalCost):'—'}</td><td>${isAdmin()?money(b.grossProfit):'—'}</td>
+      <td>${money(b.paidAmount)}</td><td${owing ? ' style="color:var(--red);font-weight:600;"' : ''}>${money(b.balance)}</td><td>${BillsList.pendingCell(b)}</td><td>${b.paymentMode||''}</td>
+      <td>${b.status==='void'? '<span class="badge badge-red">VOIDED</span>' : '<span class="badge badge-green">ACTIVE</span>'}</td>
+      <td><button class="btn btn-sm" onclick="CustomerDetail.viewBill('${b.id}')">View</button>
+        ${owing ? `<button class="btn btn-sm" style="border-color:var(--green);color:var(--green);" onclick="CustomerDetail.receive('${b.id}')">💰 Receive</button>` : ''}</td></tr>`;
+    }catch(rowErr){ console.error('Bill row failed', b, rowErr); return `<tr><td colspan="12" class="text-mut">Could not display bill ${b.billNumber||b.id}: ${rowErr.message}</td></tr>`; } }).join('') || '<tr><td colspan="12" class="text-mut" style="text-align:center;padding:20px;">No bills for this customer yet.</td></tr>';
+    }catch(histErr){
+      console.error('Purchase history render failed', histErr);
+      document.getElementById('cdHistoryBody').innerHTML = '<tr><td colspan="12" class="text-mut">Could not display purchase history: '+(histErr.message||histErr)+'</td></tr>';
+    }
+    try{
     const monthKeys = Object.keys(byMonth).sort();
+    if(typeof Chart === 'undefined') throw new Error('Chart.js library did not load (check internet / ad-blocker for cdnjs.cloudflare.com)');
     if(CustomerDetail._c1) CustomerDetail._c1.destroy();
     CustomerDetail._c1 = new Chart(document.getElementById('cdSpendChart'), {type:'bar', data:{labels:monthKeys, datasets:[{label:'Spend', data:monthKeys.map(k=>byMonth[k]), backgroundColor:'#f26522'}]}, options:{responsive:true,maintainAspectRatio:false}});
     const prodKeys = Object.keys(byProduct).sort((a,b)=>byProduct[b]-byProduct[a]).slice(0,6);
@@ -3092,17 +3111,12 @@ const CustomerDetail = {
     if(topProdName && revenue>0) insights.push(`${topProdName} represents ${(byProduct[topProdName]/revenue*100).toFixed(0)}% of this customer's purchase value.`);
     if(lastPurchase){ const days = Math.floor((Date.now()-lastPurchase.getTime())/86400000); if(days>30) insights.push(`Customer has not purchased for ${days} days.`); }
     document.getElementById('cdInsights').innerHTML = insights.map(i=>`<div class="insight-item">💡 ${i}</div>`).join('') || `<div class="text-mut small">Not enough history yet.</div>`;
+    }catch(secErr){
+      console.error('Customer charts/insights failed', secErr);
+      const ib = document.getElementById('cdInsights'); if(ib && !ib.innerHTML) ib.innerHTML = '<div class="text-mut small">Charts unavailable: '+(secErr.message||secErr)+'</div>';
+    }
 
-    document.getElementById('cdHistoryBody').innerHTML = bills.map(b=>{
-      const ag = BillsList.aging(b);
-      const owing = b.status!=='void' && (b.balance||0)>0;
-      return `<tr${ag && ag.stage!=='normal' ? ` class="age-${ag.stage}"` : ''}><td>${fmtDate(b.date)}</td><td>${b.billNumber}</td><td>${(b.items||[]).map(i=>i.productNameSnapshot).join(', ')}</td>
-      <td>${money(b.grandTotal)}</td><td>${isAdmin()?money(b.totalCost):'—'}</td><td>${isAdmin()?money(b.grossProfit):'—'}</td>
-      <td>${money(b.paidAmount)}</td><td${owing ? ' style="color:var(--red);font-weight:600;"' : ''}>${money(b.balance)}</td><td>${BillsList.pendingCell(b)}</td><td>${b.paymentMode||''}</td>
-      <td>${b.status==='void'? '<span class="badge badge-red">VOIDED</span>' : '<span class="badge badge-green">ACTIVE</span>'}</td>
-      <td><button class="btn btn-sm" onclick="CustomerDetail.viewBill('${b.id}')">View</button>
-        ${owing ? `<button class="btn btn-sm" style="border-color:var(--green);color:var(--green);" onclick="CustomerDetail.receive('${b.id}')">💰 Receive</button>` : ''}</td></tr>`;
-    }).join('') || '<tr><td colspan="12" class="text-mut" style="text-align:center;padding:20px;">No bills for this customer yet.</td></tr>';
+
   }
 };
 
@@ -4394,6 +4408,13 @@ async function initApp(){
 initApp();
 
 /* Expose to inline onclick handlers */
+window.addEventListener('unhandledrejection', ev=>{
+  const msg = (ev.reason && (ev.reason.message||ev.reason)) || 'Unknown error';
+  console.error('Unhandled error:', ev.reason);
+  try{ Toast.show('Something failed: '+msg,'err'); }catch(_){}
+  const hb = document.getElementById('cdHistoryBody');
+  if(hb && /Loading/.test(hb.textContent)) hb.innerHTML = '<tr><td colspan="12" class="text-mut">Could not load: '+msg+'</td></tr>';
+});
 window.Router = Router; window.AuthUI = AuthUI; window.BillUI = BillUI; window.BillsList = BillsList;
 window.CustomersList = CustomersList; window.CustomerDetail = CustomerDetail; window.ProductsList = ProductsList;
 window.ProductDetail = ProductDetail; window.Profitability = Profitability; window.Reports = Reports;
