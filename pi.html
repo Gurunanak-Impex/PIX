@@ -230,6 +230,27 @@ table{width:100%;border-collapse:collapse;font-size:13px;}
 th{text-align:left;padding:9px 12px;background:#eff4ff;color:var(--text-mut);font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;font-weight:700;border-bottom:1px solid var(--border);white-space:nowrap;}
 td{padding:9px 12px;border-bottom:1px solid #f0f2f5;white-space:nowrap;}
 tr:hover td{background:#f8faff;}
+/* pending-payment aging (bills history) */
+.age-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font-size:12px;margin:0 0 10px;padding:9px 12px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);}
+.age-legend .lg{display:inline-flex;align-items:center;gap:6px;font-weight:600;}
+.age-legend .lg i{display:inline-block;width:16px;height:16px;border-radius:4px;}
+.age-legend .lg-note{color:var(--text-mut);font-size:11px;}
+tr.age-yellow td{background:#fff6c9;}
+tr.age-orange td{background:#ffe0c2;}
+tr.age-red td{background:#ffd0cc;}
+tr.age-yellow:hover td{background:#fff0a8;}
+tr.age-orange:hover td{background:#ffd2a6;}
+tr.age-red:hover td{background:#ffbdb7;}
+tr.age-yellow td:first-child{box-shadow:inset 4px 0 0 #e6b800;}
+tr.age-orange td:first-child{box-shadow:inset 4px 0 0 #f08a24;}
+tr.age-red td:first-child{box-shadow:inset 4px 0 0 #d9382d;}
+.pend{display:inline-flex;flex-direction:column;gap:3px;min-width:92px;}
+.pend-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:12px;}
+.pend-days{font-weight:600;font-size:10px;color:var(--text-mut);}
+.pend-bar{height:5px;border-radius:4px;background:#e4e8ef;overflow:hidden;}
+.pend-bar i{display:block;height:100%;border-radius:4px;background:var(--green);}
+.pend-yellow .pend-bar i{background:#e6b800;} .pend-orange .pend-bar i{background:#f08a24;} .pend-red .pend-bar i{background:#d9382d;}
+.pend-yellow .pend-top{color:#8a6d00;} .pend-orange .pend-top{color:#b55a00;} .pend-red .pend-top{color:#c53a30;}
 .table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);}
 .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:700;letter-spacing:.2px;}
 .badge-green{background:#e1f5ec;color:var(--green);}
@@ -712,7 +733,13 @@ tr:hover td{background:#f8faff;}
           <button class="btn btn-sm" onclick="BillsList.load(true)">Apply</button>
           <button class="btn btn-sm" onclick="BillsList.exportCSV()">Export CSV</button>
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Bill No.</th><th>Date</th><th>Customer</th><th id="billSalesLeadColHead">Sales Lead</th><th>Items</th><th>Sales</th><th>Cost</th><th>Profit</th><th>Paid</th><th>Balance</th><th>Mode</th><th>Status</th><th>Actions</th></tr></thead><tbody id="billsTableBody"></tbody></table></div>
+        <div class="age-legend"><b>Pending payment colours:</b>
+          <span class="lg"><i style="background:#fff;border:1px solid #cfd6e2"></i>Normal — 0 to 15 days</span>
+          <span class="lg"><i style="background:#fff6c9;border:1px solid #e6b800"></i>Yellow — over 15 days</span>
+          <span class="lg"><i style="background:#ffe0c2;border:1px solid #f08a24"></i>Orange — over 30 days</span>
+          <span class="lg"><i style="background:#ffd0cc;border:1px solid #d9382d"></i>Red — over 45 days</span>
+          <span class="lg-note">(days counted from the bill date, only while a balance is still pending)</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Bill No.</th><th>Date</th><th>Customer</th><th id="billSalesLeadColHead">Sales Lead</th><th>Items</th><th>Sales</th><th>Cost</th><th>Profit</th><th>Paid</th><th>Balance</th><th>Pending %</th><th>Mode</th><th>Status</th><th>Actions</th></tr></thead><tbody id="billsTableBody"></tbody></table></div>
         <div class="flex-between mt16"><span class="small text-mut" id="billsPageInfo"></span><button class="btn btn-sm" onclick="BillsList.loadMore()">Load More</button></div>
       </div>
 
@@ -725,7 +752,8 @@ tr:hover td{background:#f8faff;}
           <label style="display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text-mut);white-space:nowrap;"><input type="checkbox" id="custShowDeleted" onchange="CustomersList.render()"/> Show deleted</label>
           <button class="btn btn-primary btn-sm" onclick="ModalUI.openCustomer()">+ Add Customer</button>
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Firm</th><th>Phone</th><th>Bills</th><th>Lifetime Revenue</th><th>Gross Profit</th><th>Margin</th><th>Avg Bill</th><th>Last Purchase</th><th>Segment</th><th></th></tr></thead><tbody id="customersTableBody"></tbody></table></div>
+        <div id="custAgeLegend"></div>
+        <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Firm</th><th>Phone</th><th>Bills</th><th>Lifetime Revenue</th><th>Gross Profit</th><th>Margin</th><th>Avg Bill</th><th>Pending Payment</th><th>Last Purchase</th><th>Segment</th><th></th></tr></thead><tbody id="customersTableBody"></tbody></table></div>
       </div>
 
       <!-- CUSTOMER DETAIL -->
@@ -744,7 +772,8 @@ tr:hover td{background:#f8faff;}
         <div class="section-title">Insights</div>
         <div id="cdInsights"></div>
         <div class="section-title">Purchase History</div>
-        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Bill No.</th><th>Products</th><th>Revenue</th><th>Cost</th><th>Profit</th><th></th></tr></thead><tbody id="cdHistoryBody"></tbody></table></div>
+        <div id="cdAgeLegend"></div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Bill No.</th><th>Products</th><th>Revenue</th><th>Cost</th><th>Profit</th><th>Paid</th><th>Balance</th><th>Pending %</th><th>Mode</th><th>Status</th><th></th></tr></thead><tbody id="cdHistoryBody"></tbody></table></div>
       </div>
 
       <!-- PRODUCTS LIST -->
@@ -2417,6 +2446,31 @@ Drafts.updateBadge();
 
 /* ---------------------------- BILLS HISTORY UI ---------------------------- */
 const BillsList = {
+  /* Aging of unpaid balance: 0-15 days normal, >15 yellow, >30 orange, >45 red */
+  aging(b){
+    const bal = round2(b.balance||0);
+    if(b.status==='void' || bal<=0) return null;
+    const total = Number(b.grandTotal)||0;
+    const pct = total>0 ? Math.min(100, Math.max(0, bal/total*100)) : 100;
+    const days = Math.max(0, Math.floor((Date.now() - dateFromTS(b.date).getTime())/86400000));
+    const stage = days>45 ? 'red' : days>30 ? 'orange' : days>15 ? 'yellow' : 'normal';
+    return {pct, days, stage};
+  },
+  stageOf(days){ return days>45 ? 'red' : days>30 ? 'orange' : days>15 ? 'yellow' : 'normal'; },
+  legendHTML(){
+    return `<div class="age-legend"><b>Pending payment colours:</b>
+      <span class="lg"><i style="background:#fff;border:1px solid #cfd6e2"></i>Normal — 0 to 15 days</span>
+      <span class="lg"><i style="background:#fff6c9;border:1px solid #e6b800"></i>Yellow — over 15 days</span>
+      <span class="lg"><i style="background:#ffe0c2;border:1px solid #f08a24"></i>Orange — over 30 days</span>
+      <span class="lg"><i style="background:#ffd0cc;border:1px solid #d9382d"></i>Red — over 45 days</span>
+      <span class="lg-note">(days counted from the bill date, only while a balance is still pending)</span></div>`;
+  },
+  pendingCell(b){
+    const a = this.aging(b);
+    if(!a) return b.status==='void' ? '<span class="text-mut">—</span>' : '<span class="badge badge-green">0% • PAID</span>';
+    const p = a.pct % 1 === 0 ? a.pct.toFixed(0) : a.pct.toFixed(1);
+    return `<div class="pend pend-${a.stage}" title="${p}% of this bill is still unpaid · ${a.days} day(s) old"><div class="pend-top"><span>${p}% left</span><span class="pend-days">${a.days}d</span></div><div class="pend-bar"><i style="width:${a.pct}%"></i></div></div>`;
+  },
   async load(reset){
     if(reset){ State.billsCache = []; State.billsLastDoc = null; }
     const from = document.getElementById('billFilterFrom').value;
@@ -2436,14 +2490,15 @@ const BillsList = {
     if(leadHead) leadHead.style.display = admin ? '' : 'none';
     document.getElementById('billsTableBody').innerHTML = State.billsCache.map(b=>{
       const itemCount = (b.items||[]).length;
-      return `<tr>
+      const ag = this.aging(b);
+      return `<tr${ag && ag.stage!=='normal' ? ` class="age-${ag.stage}"` : ''}>
         <td>${b.billNumber}</td><td>${fmtDate(b.date)}</td><td>${b.customerSnapshot?.name||''}</td>
         <td style="${admin?'':'display:none;'}">${b.salesLeadName||'—'}</td>
         <td>${itemCount}</td>
         <td>${money(b.grandTotal)}</td>
         <td>${admin? money(b.totalCost): '—'}</td>
         <td>${admin? money(b.grossProfit): '—'}</td>
-        <td>${money(b.paidAmount)}</td><td${(b.balance||0)>0 && b.status!=='void' ? ' style="color:var(--red);font-weight:600;"' : ''}>${money(b.balance)}</td><td>${b.paymentMode}</td>
+        <td>${money(b.paidAmount)}</td><td${(b.balance||0)>0 && b.status!=='void' ? ' style="color:var(--red);font-weight:600;"' : ''}>${money(b.balance)}</td><td>${this.pendingCell(b)}</td><td>${b.paymentMode}</td>
         <td>${b.status==='void'? '<span class="badge badge-red">VOIDED</span>' : '<span class="badge badge-green">ACTIVE</span>'}</td>
         <td>
           <button class="btn btn-sm" onclick="BillsList.view('${b.id}')">View</button>
@@ -2451,17 +2506,18 @@ const BillsList = {
           ${b.status!=='void' && admin ? `<button class="btn btn-sm btn-primary" onclick="BillsList.edit('${b.id}')">Edit</button><button class="btn btn-sm btn-danger" onclick="BillsList.openVoid('${b.id}')">Void</button>` : ''}
         </td>
       </tr>`;
-    }).join('') || `<tr><td colspan="13" class="text-mut" style="text-align:center;padding:20px;">No bills found for this range.</td></tr>`;
+    }).join('') || `<tr><td colspan="14" class="text-mut" style="text-align:center;padding:20px;">No bills found for this range.</td></tr>`;
     document.getElementById('billsPageInfo').textContent = `${State.billsCache.length} bills loaded`;
   },
   view(id){
-    const b = State.billsCache.find(x=>x.id===id);
+    const b = State.billsCache.find(x=>x.id===id) || (this._viewing && this._viewing.id===id ? this._viewing : null);
     if(!b) return;
     this._viewing = b;
     const admin = isAdmin();
     document.getElementById('billViewBody').innerHTML = `
       <div class="flex-between"><b>${b.billNumber}</b><span>${fmtDate(b.date)}</span></div>
       <div class="small text-mut">${b.customerSnapshot?.name}${b.customerSnapshot?.firmName?(' — '+b.customerSnapshot.firmName):''} · ${b.customerSnapshot?.phone}</div>
+      <div class="mt8">${(()=>{const a=this.aging(b); if(!a) return ''; const lbl={normal:'Within 15 days',yellow:'Over 15 days',orange:'Over 30 days',red:'Over 45 days'}[a.stage]; const col={normal:'badge-green',yellow:'badge-amber',orange:'badge-orange',red:'badge-red'}[a.stage]; return `<span class="badge ${col}">${a.pct.toFixed(a.pct%1===0?0:1)}% PAYMENT LEFT · ${a.days} DAYS OLD · ${lbl}</span>`;})()}</div>
       <div class="mt8">${(b.balance||0)>0? ((b.paidAmount||0)>0 ? '<span class="badge badge-orange">PARTIALLY PAID — BALANCE DUE</span>' : '<span class="badge badge-red">CREDIT — BALANCE DUE</span>') : '<span class="badge badge-green">PAYMENT RECEIVED</span>'}</div>
       ${admin && b.salesLeadName? `<div class="small text-mut">Sales Lead (internal only): <b>${b.salesLeadName}</b></div>`:''}
       ${b.status==='void'? `<div class="badge badge-red mt8">VOIDED — ${b.voidReason||''} (by ${b.voidedBy||''})</div>`:''}
@@ -2548,6 +2604,12 @@ const BillsList = {
       if(document.getElementById('modalBillView').classList.contains('show') && b) this.view(id);
       Toast.show(`${money(amount)} received on ${out.billNumber||'bill'}` + (out.balance===0 ? ' — fully paid ✓' : ` — balance ${money(out.balance)}`), 'ok');
       try{ if(Router.current==='dashboard') Dashboard.render(); }catch(e){}
+      try{
+        const cb = (typeof CustomerDetail!=='undefined' && CustomerDetail._bills) ? CustomerDetail._bills.find(x=>x.id===id) : null;
+        if(cb) Object.assign(cb, {paidAmount: out.paidAmount, balance: out.balance, paymentHistory: out.paymentHistory});
+        if(Router.current==='customerDetail' && CustomerDetail._id) CustomerDetail.open(CustomerDetail._id);
+        Loader.reloadCustomersProducts(true).then(()=>{ if(Router.current==='customers') CustomersList.render(); }).catch(()=>{});
+      }catch(e){}
     }catch(e){
       const denied = /permission|insufficient/i.test(e.message||'');
       Toast.show(denied ? 'Permission denied — update Firestore rules (Settings → Security Rules)' : ('Could not save payment: '+e.message), 'err');
@@ -2827,8 +2889,22 @@ const CustomersList = {
     list = list.filter(c=> (c.name||'').toLowerCase().includes(search) || (c.phone||'').includes(search) || (c.firmName||'').toLowerCase().includes(search));
     if(seg) list = list.filter(c=>c._segment===seg);
     list.sort((a,b)=> (a.deleted?1:0)-(b.deleted?1:0) || (b._lifetimeRevenue||0)-(a._lifetimeRevenue||0));
+    const pendCell = c=>{
+      if(!(c._pending>0)) return '<span class="badge badge-green">0% • CLEAR</span>';
+      const days = c._oldestPending ? Math.max(0,Math.floor((Date.now()-c._oldestPending.getTime())/86400000)) : 0;
+      const stage = BillsList.stageOf(days);
+      const pc = c._lifetimeRevenue>0 ? Math.min(100,c._pending/c._lifetimeRevenue*100) : 100;
+      const p = pc%1===0 ? pc.toFixed(0) : pc.toFixed(1);
+      return `<div class="pend pend-${stage}" title="${c._pendingBills} bill(s) pending · oldest is ${days} day(s) old"><div class="pend-top"><span>${money(c._pending)}</span><span class="pend-days">${days}d</span></div><div class="pend-top" style="font-size:11px;"><span>${p}% left</span><span class="pend-days">${c._pendingBills} bill${c._pendingBills>1?'s':''}</span></div><div class="pend-bar"><i style="width:${pc}%"></i></div></div>`;
+    };
+    const rowCls = c=>{
+      if(c.deleted || !(c._pending>0) || !c._oldestPending) return '';
+      const st = BillsList.stageOf(Math.max(0,Math.floor((Date.now()-c._oldestPending.getTime())/86400000)));
+      return st==='normal' ? '' : 'age-'+st;
+    };
+    const lgEl = document.getElementById('custAgeLegend'); if(lgEl) lgEl.innerHTML = BillsList.legendHTML().replace('Pending payment colours:','Pending payment colours (by customer\'s oldest unpaid bill):');
     document.getElementById('customersTableBody').innerHTML = list.map(c=>`
-      <tr${c.deleted? ' style="opacity:.55;"':''}>
+      <tr class="${rowCls(c)}"${c.deleted? ' style="opacity:.55;"':''}>
         <td><a href="#" onclick="CustomerDetail.open('${c.id}');return false;" style="${c.deleted?'text-decoration:line-through;':''}">${c.name}</a></td>
         <td>${c.firmName||'—'}</td>
         <td>${c.phone||''}</td>
@@ -2837,6 +2913,7 @@ const CustomersList = {
         <td>${money(c._lifetimeProfit||0)}</td>
         <td>${pct(c._margin||0)}</td>
         <td>${money(c._avgBill||0)}</td>
+        <td>${pendCell(c)}</td>
         <td>${c._lastPurchase? fmtDate(c._lastPurchase):'—'}</td>
         <td>${c.deleted? '<span class="badge badge-red">DELETED</span>' : `<span class="badge badge-orange">${c._segment||'NEW'}</span>`}</td>
         <td>${c.deleted? `
@@ -2847,7 +2924,7 @@ const CustomersList = {
             <button class="btn btn-sm" onclick="ModalUI.openCustomer(null,'${c.id}')">Edit</button>
             <button class="btn btn-sm btn-danger" onclick="CustomersList.delete('${c.id}')">Delete</button>
           `}</td>
-      </tr>`).join('') || `<tr><td colspan="11" class="text-mut" style="text-align:center;padding:20px;">No customers yet.</td></tr>`;
+      </tr>`).join('') || `<tr><td colspan="12" class="text-mut" style="text-align:center;padding:20px;">No customers yet.</td></tr>`;
   },
   async delete(id){
     const c = State.customers.find(x=>x.id===id);
@@ -2875,6 +2952,15 @@ const CustomersList = {
 
 const CustomerDetail = {
   _id: null,
+  _bills: [],
+  viewBill(id){
+    const b = (this._bills||[]).find(x=>x.id===id); if(!b) return;
+    BillsList._viewing = b; ModalUI.open('modalBillView'); BillsList.view(id);
+  },
+  receive(id){
+    const b = (this._bills||[]).find(x=>x.id===id); if(!b) return;
+    BillsList._viewing = b; BillsList.openReceive(id);
+  },
   edit(){ if(this._id) ModalUI.openCustomer(null, this._id); },
   async open(id){
     Router.go('customerDetail');
@@ -2913,6 +2999,12 @@ const CustomerDetail = {
     const margin = revenue>0? profit/revenue*100:0;
     const avgBill = active.length? revenue/active.length:0;
     const lastPurchase = active.length? dateFromTS(active[0].date) : null;
+    CustomerDetail._bills = bills;
+    const pendBills = active.filter(b=>round2(b.balance||0)>0);
+    const pendTotal = round2(pendBills.reduce((sm,b)=>sm+(b.balance||0),0));
+    const oldestBill = pendBills.slice().sort((x,y)=>dateFromTS(x.date)-dateFromTS(y.date))[0];
+    const oldestDays = oldestBill ? Math.max(0,Math.floor((Date.now()-dateFromTS(oldestBill.date).getTime())/86400000)) : 0;
+    document.getElementById('cdAgeLegend').innerHTML = BillsList.legendHTML();
     document.getElementById('cdName').textContent = c.name + (c.firmName? ' — '+c.firmName : '');
     document.getElementById('cdMeta').textContent = `${c.phone||''}${c.email? (' · '+c.email) : ''} · ${c.address||''} ${c.gstin?('· GSTIN '+c.gstin):''}`;
     document.getElementById('cdKPIs').innerHTML = [
@@ -2925,6 +3017,9 @@ const CustomerDetail = {
       kpi('Total Units Purchased', units),
       kpi('Last Purchase', lastPurchase? fmtDate(lastPurchase):'—'),
       kpi('Segment', c._segment||'—')
+    ].join('') + [
+      kpi('Pending Payment', money(pendTotal), pendBills.length ? `${pendBills.length} bill(s) · ${revenue>0? Math.min(100,pendTotal/revenue*100).toFixed(0):100}% of revenue left` : 'All bills paid', 'account_balance_wallet', pendBills.length ? (oldestDays>30?'amber':'navy') : 'green'),
+      kpi('Oldest Pending Bill', pendBills.length ? (oldestDays+' days') : '—', pendBills.length ? 'Since '+fmtDate(oldestBill.date) : 'Nothing pending')
     ].join('');
 
     const monthKeys = Object.keys(byMonth).sort();
@@ -2946,10 +3041,16 @@ const CustomerDetail = {
     if(lastPurchase){ const days = Math.floor((Date.now()-lastPurchase.getTime())/86400000); if(days>30) insights.push(`Customer has not purchased for ${days} days.`); }
     document.getElementById('cdInsights').innerHTML = insights.map(i=>`<div class="insight-item">💡 ${i}</div>`).join('') || `<div class="text-mut small">Not enough history yet.</div>`;
 
-    document.getElementById('cdHistoryBody').innerHTML = bills.map(b=>`
-      <tr><td>${fmtDate(b.date)}</td><td>${b.billNumber}</td><td>${(b.items||[]).map(i=>i.productNameSnapshot).join(', ')}</td>
+    document.getElementById('cdHistoryBody').innerHTML = bills.map(b=>{
+      const ag = BillsList.aging(b);
+      const owing = b.status!=='void' && (b.balance||0)>0;
+      return `<tr${ag && ag.stage!=='normal' ? ` class="age-${ag.stage}"` : ''}><td>${fmtDate(b.date)}</td><td>${b.billNumber}</td><td>${(b.items||[]).map(i=>i.productNameSnapshot).join(', ')}</td>
       <td>${money(b.grandTotal)}</td><td>${isAdmin()?money(b.totalCost):'—'}</td><td>${isAdmin()?money(b.grossProfit):'—'}</td>
-      <td><button class="btn btn-sm" onclick="BillsList._viewing=${JSON.stringify(b).replace(/"/g,'&quot;')};ModalUI.open('modalBillView');BillsList.view('${b.id}')">View</button></td></tr>`).join('');
+      <td>${money(b.paidAmount)}</td><td${owing ? ' style="color:var(--red);font-weight:600;"' : ''}>${money(b.balance)}</td><td>${BillsList.pendingCell(b)}</td><td>${b.paymentMode||''}</td>
+      <td>${b.status==='void'? '<span class="badge badge-red">VOIDED</span>' : '<span class="badge badge-green">ACTIVE</span>'}</td>
+      <td><button class="btn btn-sm" onclick="CustomerDetail.viewBill('${b.id}')">View</button>
+        ${owing ? `<button class="btn btn-sm" style="border-color:var(--green);color:var(--green);" onclick="CustomerDetail.receive('${b.id}')">💰 Receive</button>` : ''}</td></tr>`;
+    }).join('') || '<tr><td colspan="12" class="text-mut" style="text-align:center;padding:20px;">No bills for this customer yet.</td></tr>';
   }
 };
 
@@ -3941,6 +4042,8 @@ const Loader = {
       if(cid){
         const a = customerAgg.get(cid) || {bills:0,revenue:0,cost:0,profit:0,first:null,last:null};
         a.bills += 1;
+        const bal = round2(Number(b.balance)||0);
+        if(bal>0){ a.pending=(a.pending||0)+bal; a.pendingBills=(a.pendingBills||0)+1; const bd=dateFromTS(b.date); if(!a.oldestPending || bd<a.oldestPending) a.oldestPending=bd; }
         a.revenue += Number(b.grandTotal)||0;
         a.cost += Number(b.totalCost)||0;
         a.profit += Number(b.grossProfit)||0;
@@ -3980,6 +4083,9 @@ const Loader = {
       c._avgBill = a.bills ? a.revenue/a.bills : 0;
       c._lastPurchase = a.last;
       c._firstPurchase = a.first;
+      c._pending = round2(a.pending||0);
+      c._pendingBills = a.pendingBills||0;
+      c._oldestPending = a.oldestPending||null;
       c._segment = Logic.classifyCustomer({
         lifetimeRevenue:c._lifetimeRevenue,
         totalBills:c._totalBills,
