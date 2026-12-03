@@ -766,7 +766,7 @@ tr.age-red td:first-child{box-shadow:inset 4px 0 0 #d9382d;}
       <div class="view" id="view-customerDetail">
         <div class="flex-between">
           <button class="btn btn-sm" onclick="Router.go('customers')">← Back to Customers</button>
-          <button class="btn btn-sm" id="cdEditBtn" onclick="CustomerDetail.edit()">Edit Customer</button>
+          <span><button class="btn btn-sm btn-primary" id="cdLedgerBtn" onclick="Ledger.open()">📒 Ledger / Statement</button> <button class="btn btn-sm" id="cdEditBtn" onclick="CustomerDetail.edit()">Edit Customer</button></span>
         </div>
         <div class="page-title mt16" id="cdName">Customer</div>
         <div class="page-sub" id="cdMeta"></div>
@@ -1180,6 +1180,27 @@ tr.age-red td:first-child{box-shadow:inset 4px 0 0 #d9382d;}
     <div class="modal-head"><h3>Bill Details</h3><button class="modal-close" onclick="ModalUI.close('modalBillView')">✕</button></div>
     <div class="modal-body" id="billViewBody"></div>
     <div class="modal-foot"><button class="btn" onclick="ModalUI.close('modalBillView')">Close</button><button class="btn" id="billReceiveFromViewBtn" style="display:none;border-color:var(--green);color:var(--green);" onclick="BillsList.openReceive(BillsList._viewing && BillsList._viewing.id)">💰 Receive Payment</button><button class="btn btn-primary" id="billEditFromViewBtn" onclick="BillsList.edit(BillsList._viewing && BillsList._viewing.id)">Edit Bill</button><button class="btn btn-primary" onclick="BillsList.printFromView()">Print</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalLedger">
+  <div class="modal" style="width:860px;max-width:96vw;">
+    <div class="modal-head"><h3>Customer Ledger Statement</h3><button class="modal-close" onclick="ModalUI.close('modalLedger')">✕</button></div>
+    <div class="modal-body">
+      <div class="flex gap8" style="flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
+        <div class="form-row" style="margin:0;"><label>From</label><input type="date" id="lgFrom" onchange="Ledger.render()"/></div>
+        <div class="form-row" style="margin:0;"><label>To</label><input type="date" id="lgTo" onchange="Ledger.render()"/></div>
+        <button class="btn btn-sm" onclick="Ledger.clearRange()">All time</button>
+      </div>
+      <div id="ledgerBody"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="ModalUI.close('modalLedger')">Close</button>
+      <button class="btn" onclick="Ledger.copyText()">📋 Copy Summary</button>
+      <button class="btn" onclick="Ledger.download()">⬇ Download</button>
+      <button class="btn" onclick="Ledger.print()">🖨 Print / Save PDF</button>
+      <button class="btn btn-primary" style="background:#1b8a5a;border-color:#1b8a5a;" onclick="Ledger.whatsapp()">💬 Share on WhatsApp</button>
+    </div>
   </div>
 </div>
 
@@ -3120,6 +3141,173 @@ const CustomerDetail = {
   }
 };
 
+/* ---------------------------- CUSTOMER LEDGER (client-shareable statement; never shows cost/profit) ---------------------------- */
+const LEDGER_CSS = `
+.lg-doc{font-family:'Segoe UI',Arial,sans-serif;color:#0b1c30;font-size:13px;background:#fff;}
+.lg-doc .lg-head{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #0b1c30;padding-bottom:10px;margin-bottom:12px;}
+.lg-doc .lg-biz{font-size:20px;font-weight:800;}
+.lg-doc .lg-sm{font-size:11.5px;color:#4a5668;line-height:1.5;}
+.lg-doc .lg-title{text-align:right;font-size:16px;font-weight:800;letter-spacing:1px;}
+.lg-doc .lg-party{display:flex;justify-content:space-between;gap:16px;margin-bottom:12px;}
+.lg-doc table{width:100%;border-collapse:collapse;}
+.lg-doc th{background:#eef1f6;text-align:left;font-size:11px;letter-spacing:.5px;text-transform:uppercase;padding:7px 8px;border-bottom:1px solid #cfd6e2;}
+.lg-doc td{padding:7px 8px;border-bottom:1px solid #eef1f6;vertical-align:top;}
+.lg-doc .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.lg-doc tr.lg-open td{background:#fafbfd;font-style:italic;}
+.lg-doc tfoot td{font-weight:800;border-top:2px solid #0b1c30;background:#f6f8fb;}
+.lg-doc .lg-sum{display:flex;gap:12px;margin:14px 0;flex-wrap:wrap;}
+.lg-doc .lg-box{flex:1;min-width:150px;border:1px solid #dde3ee;border-radius:8px;padding:10px 12px;}
+.lg-doc .lg-box small{display:block;color:#4a5668;font-size:11px;text-transform:uppercase;letter-spacing:.5px;}
+.lg-doc .lg-box b{font-size:17px;}
+.lg-doc .lg-due{background:#fff4ec;border-color:#f26522;}
+.lg-doc .lg-clear{background:#eaf7f0;border-color:#1b8a5a;}
+.lg-doc .lg-foot{margin-top:18px;font-size:11px;color:#4a5668;display:flex;justify-content:space-between;gap:16px;}
+`;
+const Ledger = {
+  _c: null, _bills: [],
+  _esc(v){ return String(v==null?'':v).replace(/[&<>"']/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); },
+  _ensureStyle(){
+    if(document.getElementById('lgStyle')) return;
+    const st = document.createElement('style'); st.id='lgStyle';
+    st.textContent = LEDGER_CSS + '@media print{#printArea .lg-doc{font-size:11.5px;} #printArea .lg-doc table{page-break-inside:auto;} #printArea .lg-doc tr{page-break-inside:avoid;}}';
+    document.head.appendChild(st);
+  },
+  async open(){
+    const id = CustomerDetail._id;
+    if(!id){ Toast.show('Open a customer first','err'); return; }
+    this._ensureStyle();
+    this._c = State.customers.find(x=>x.id===id) || await CustomersDAL.get(id);
+    this._bills = CustomerDetail._bills || [];
+    if(!this._bills.length){
+      try{ this._bills = await BillsDAL.listByCustomer(id); }catch(e){ Toast.show('Could not load bills: '+(e.message||e),'err'); return; }
+    }
+    document.getElementById('lgFrom').value = '';
+    document.getElementById('lgTo').value = '';
+    ModalUI.open('modalLedger');
+    this.render();
+  },
+  clearRange(){ document.getElementById('lgFrom').value=''; document.getElementById('lgTo').value=''; this.render(); },
+  _events(){
+    const ev = [];
+    (this._bills||[]).filter(b=>b.status!=='void').forEach(b=>{
+      const d = dateFromTS(b.date);
+      const items = (b.items||[]).map(i=>i.productNameSnapshot).filter(Boolean);
+      const itemTxt = items.length ? ' — '+items.slice(0,3).join(', ')+(items.length>3?' +'+(items.length-3)+' more':'') : '';
+      ev.push({d, ord:0, ref:b.billNumber, desc:`Sales Bill ${b.billNumber||''}${itemTxt}`, debit: round2(b.grandTotal||0), credit:0});
+      const hist = b.paymentHistory||[];
+      const histSum = round2(hist.reduce((sm,p)=>sm+(p.amount||0),0));
+      const atBilling = round2(Math.max(0,(b.paidAmount||0)-histSum));
+      if(atBilling>0) ev.push({d, ord:1, ref:b.billNumber, desc:`Payment at billing (${b.paymentMode||'—'}) — Bill ${b.billNumber||''}`, debit:0, credit:atBilling});
+      hist.forEach(p=>{
+        ev.push({d: dateFromTS(p.date), ord:2, ref:b.billNumber, desc:`Payment received (${p.mode||'—'})${p.note? ' · Ref: '+p.note : ''} — Bill ${b.billNumber||''}`, debit:0, credit: round2(p.amount||0)});
+      });
+    });
+    ev.sort((a,b)=> (a.d-b.d) || (a.ord-b.ord));
+    return ev;
+  },
+  compute(){
+    const fromV = document.getElementById('lgFrom').value, toV = document.getElementById('lgTo').value;
+    const from = fromV ? new Date(fromV+'T00:00:00') : null;
+    const to = toV ? new Date(toV+'T23:59:59.999') : null;
+    const ev = this._events();
+    let opening = 0; const rows = [];
+    ev.forEach(e=>{
+      if(from && e.d < from){ opening = round2(opening + e.debit - e.credit); return; }
+      if(to && e.d > to) return;
+      rows.push(e);
+    });
+    let run = opening, td = 0, tc = 0;
+    rows.forEach(r=>{ run = round2(run + r.debit - r.credit); r.balance = run; td += r.debit; tc += r.credit; });
+    return {rows, opening, totalDebit: round2(td), totalCredit: round2(tc), closing: run, from, to};
+  },
+  _period(L){
+    if(!L.from && !L.to) return 'All transactions';
+    return (L.from? fmtDate(L.from) : 'Beginning') + ' to ' + (L.to? fmtDate(L.to) : fmtDate(new Date()));
+  },
+  _balLabel(v){ return v>0.004 ? `${money(v)} Dr` : (v<-0.004 ? `${money(-v)} Cr` : money(0)); },
+  docHTML(){
+    const g = State.settings.general||{}, c = this._c||{};
+    const L = this.compute();
+    const due = L.closing > 0.004;
+    const rowsHtml = (L.from? `<tr class="lg-open"><td>${this._esc(fmtDate(L.from))}</td><td>Opening balance</td><td class="num"></td><td class="num"></td><td class="num">${this._balLabel(L.opening)}</td></tr>` : '')
+      + L.rows.map(r=>`<tr><td>${this._esc(fmtDate(r.d))}</td><td>${this._esc(r.desc)}</td><td class="num">${r.debit? money(r.debit):''}</td><td class="num">${r.credit? money(r.credit):''}</td><td class="num">${this._balLabel(r.balance)}</td></tr>`).join('');
+    return `<div class="lg-doc">
+      <div class="lg-head">
+        <div>
+          ${g.logoUrl? `<img src="${this._esc(g.logoUrl)}" style="height:36px;margin-bottom:4px;"/><br/>`:''}
+          <div class="lg-biz">${this._esc(g.businessName||'PI')}</div>
+          <div class="lg-sm">${this._esc(g.address||'')}${g.phone? '<br/>Phone: '+this._esc(g.phone):''}${g.gstin? '<br/>GSTIN: '+this._esc(g.gstin):''}</div>
+        </div>
+        <div><div class="lg-title">ACCOUNT STATEMENT</div><div class="lg-sm" style="text-align:right;">Statement date: ${this._esc(fmtDate(new Date()))}<br/>Period: ${this._esc(this._period(L))}</div></div>
+      </div>
+      <div class="lg-party">
+        <div><div class="lg-sm">STATEMENT FOR</div><b style="font-size:15px;">${this._esc(c.name||'')}</b>${c.firmName? '<br/>'+this._esc(c.firmName):''}
+          <div class="lg-sm">${this._esc(c.phone||'')}${c.address? '<br/>'+this._esc(c.address):''}${c.gstin? '<br/>GSTIN: '+this._esc(c.gstin):''}</div></div>
+      </div>
+      <div class="lg-sum">
+        <div class="lg-box"><small>Total Billed</small><b>${money(L.totalDebit)}</b></div>
+        <div class="lg-box"><small>Total Received</small><b>${money(L.totalCredit)}</b></div>
+        <div class="lg-box ${due?'lg-due':'lg-clear'}"><small>${due?'Balance Due':'Closing Balance'}</small><b>${this._balLabel(L.closing)}</b></div>
+      </div>
+      <table>
+        <thead><tr><th style="width:92px;">Date</th><th>Particulars</th><th class="num">Debit (Billed)</th><th class="num">Credit (Received)</th><th class="num">Balance</th></tr></thead>
+        <tbody>${rowsHtml || '<tr><td colspan="5" style="text-align:center;padding:18px;color:#4a5668;">No transactions in this period.</td></tr>'}</tbody>
+        <tfoot><tr><td colspan="2">Closing Balance</td><td class="num">${money(L.totalDebit)}</td><td class="num">${money(L.totalCredit)}</td><td class="num">${this._balLabel(L.closing)}</td></tr></tfoot>
+      </table>
+      <div class="lg-foot"><span>Dr = amount payable by customer · Cr = advance / credit with us.<br/>Please inform us of any discrepancy within 7 days.</span><span style="text-align:right;">This is a computer-generated statement.${g.signatoryName? '<br/>For '+this._esc(g.businessName||'PI')+'<br/><b>'+this._esc(g.signatoryName)+'</b>':''}</span></div>
+    </div>`;
+  },
+  render(){ document.getElementById('ledgerBody').innerHTML = this.docHTML(); },
+  textSummary(){
+    const g = State.settings.general||{}, c = this._c||{}; const L = this.compute();
+    const last = L.rows.slice(-8);
+    const lines = [
+      `*Account Statement — ${g.businessName||'PI'}*`,
+      `Customer: ${c.name||''}${c.firmName? ' ('+c.firmName+')':''}`,
+      `Period: ${this._period(L)}`,
+      ``,
+      `Total Billed: ${money(L.totalDebit)}`,
+      `Total Received: ${money(L.totalCredit)}`,
+      `*${L.closing>0.004? 'Balance Due' : 'Closing Balance'}: ${this._balLabel(L.closing)}*`,
+      ``
+    ];
+    if(last.length){
+      lines.push(`Recent entries:`);
+      last.forEach(r=> lines.push(`${fmtDate(r.d)} · ${r.debit? 'Billed '+money(r.debit) : 'Received '+money(r.credit)} · ${r.ref||''} · Bal ${this._balLabel(r.balance)}`));
+      lines.push('');
+    }
+    lines.push(`Please confirm or share any discrepancy. Thank you.`);
+    return lines.join('\n');
+  },
+  whatsapp(){
+    let ph = String((this._c&&this._c.phone)||'').replace(/\D/g,'');
+    if(ph.length===10) ph = '91'+ph;
+    const url = (ph? 'https://wa.me/'+ph : 'https://wa.me/') + '?text=' + encodeURIComponent(this.textSummary());
+    window.open(url,'_blank');
+  },
+  async copyText(){
+    try{ await navigator.clipboard.writeText(this.textSummary()); Toast.show('Statement summary copied','ok'); }
+    catch(e){
+      const ta = document.createElement('textarea'); ta.value = this.textSummary(); document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); Toast.show('Statement summary copied','ok'); }catch(_){ Toast.show('Could not copy','err'); }
+      ta.remove();
+    }
+  },
+  print(){
+    document.getElementById('printArea').innerHTML = this.docHTML();
+    setTimeout(()=>window.print(), 150);
+  },
+  download(){
+    const c = this._c||{};
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Statement — ${this._esc(c.name||'Customer')}</title><style>body{margin:0;padding:24px;background:#f4f6fa;}.lg-doc{max-width:860px;margin:0 auto;padding:24px;box-shadow:0 2px 14px rgba(0,0,0,.08);}${LEDGER_CSS}@media print{body{background:#fff;padding:0}.lg-doc{box-shadow:none;padding:0}}</style></head><body>${this.docHTML()}</body></html>`;
+    const blob = new Blob([html],{type:'text/html'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'Statement_'+String(c.name||'customer').replace(/[^\w]+/g,'_')+'_'+todayStr()+'.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  }
+};
+
 /* ---------------------------- SALES PIPELINE (internal CRM — never on customer bill printouts) ---------------------------- */
 const PipelineUI = {
   async load(){
@@ -4416,7 +4604,7 @@ window.addEventListener('unhandledrejection', ev=>{
   if(hb && /Loading/.test(hb.textContent)) hb.innerHTML = '<tr><td colspan="12" class="text-mut">Could not load: '+msg+'</td></tr>';
 });
 window.Router = Router; window.AuthUI = AuthUI; window.BillUI = BillUI; window.BillsList = BillsList;
-window.CustomersList = CustomersList; window.CustomerDetail = CustomerDetail; window.ProductsList = ProductsList;
+window.Ledger = Ledger; window.CustomersList = CustomersList; window.CustomerDetail = CustomerDetail; window.ProductsList = ProductsList;
 window.ProductDetail = ProductDetail; window.Profitability = Profitability; window.Reports = Reports;
 window.SettingsUI = SettingsUI; window.Backup = Backup; window.DemoData = DemoData; window.ModalUI = ModalUI;
 window.GlobalSearch = GlobalSearch; window.Toast = Toast; window.Dashboard = Dashboard; window.Print = Print;
