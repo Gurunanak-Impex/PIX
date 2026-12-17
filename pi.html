@@ -77,6 +77,47 @@ a{color:inherit;text-decoration:none;}
 .nav-item:hover .nav-icon{text-shadow:0 0 10px rgba(253,101,30,.85);}
 .nav-item.active{background-color:var(--orange);background-image:none;color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(253,101,30,.3);}
 .nav-item.active:hover{background-color:var(--orange);}
+
+/* ---------- SIDEBAR "HISTORY" DROPDOWN GROUP ---------- */
+.nav-group{margin-bottom:2px;}
+.nav-group-head{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#7f95ad;cursor:pointer;user-select:none;margin-top:6px;transition:background-color .15s,color .15s;}
+.nav-group-head:hover{background-color:var(--navy-2);color:#fff;}
+.nav-group-head .nav-caret{margin-left:auto;font-size:18px !important;transition:transform .2s ease;}
+.nav-group.open .nav-caret{transform:rotate(180deg);}
+.nav-group.has-active .nav-group-head{color:#fff;}
+.nav-group-body{display:none;margin:2px 0 4px 16px;padding-left:8px;border-left:1px solid rgba(255,255,255,.14);}
+.nav-group.open .nav-group-body{display:block;}
+.sidebar.collapsed .nav-group-head{justify-content:center;font-size:0;padding-left:0;padding-right:0;}
+.sidebar.collapsed .nav-group-head .nav-icon{font-size:19px !important;}
+.sidebar.collapsed .nav-group-head .nav-caret{display:none;}
+.sidebar.collapsed .nav-group-body{display:block;margin-left:0;padding-left:0;border-left:0;}
+/* ---------- LEDGER BALANCE PAGE ---------- */
+.lb-card{background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;box-shadow:var(--shadow);overflow:hidden;}
+.lb-head{display:grid;grid-template-columns:28px minmax(180px,2.2fr) repeat(4,minmax(95px,1fr));align-items:center;gap:10px;padding:12px 14px;cursor:pointer;}
+.lb-head:hover{background:#fafbff;}
+.lb-caret{transition:transform .2s ease;color:var(--text-mut);}
+.lb-card.open .lb-caret{transform:rotate(180deg);}
+.lb-card.open .lb-head{background:#fafbff;border-bottom:1px solid var(--border);}
+.lb-name b{display:block;font-size:14px;color:var(--navy);}
+.lb-name small{color:var(--text-mut);font-size:11.5px;}
+.lb-stat small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-mut);font-weight:700;}
+.lb-stat b{font-size:14px;font-variant-numeric:tabular-nums;}
+.lb-stat b.r{color:var(--red);}
+.lb-stat b.g{color:var(--green);}
+.lb-body{display:none;padding:14px;}
+.lb-card.open .lb-body{display:block;}
+.lb-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+.lb-mini{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.lb-mini>div{flex:1;min-width:130px;border:1px solid var(--border);border-radius:9px;padding:8px 11px;}
+.lb-mini small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-mut);font-weight:700;}
+.lb-mini b{font-size:15px;font-variant-numeric:tabular-nums;}
+.lb-sub{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-mut);margin:14px 0 6px;}
+.lb-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
+@media(max-width:800px){
+  .lb-head{grid-template-columns:28px 1fr 1fr;}
+  .lb-head .lb-name{grid-column:2 / 4;}
+  .lb-head .lb-stat:nth-of-type(1){grid-column:2;}
+}
 .nav-icon{width:20px;text-align:center;font-size:19px !important;position:relative;transition:text-shadow .18s ease;}
 .sidebar-foot{padding:14px 16px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;background:var(--navy-2);}
 .role-pill{display:inline-block;padding:1px 7px;border-radius:20px;font-size:9px;font-weight:700;background:var(--orange);color:#fff;margin-left:4px;letter-spacing:.4px;}
@@ -433,14 +474,20 @@ tr.age-red td:first-child{box-shadow:inset 4px 0 0 #d9382d;}
       <div class="nav-item" data-view="newbill" onclick="Router.go('newbill');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">point_of_sale</span> New Bill</div>
       <div class="nav-item" data-view="bills" onclick="Router.go('bills');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">receipt_long</span> Bills History</div>
       <div class="nav-item" data-view="customers" onclick="Router.go('customers');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">group</span> Customers</div>
+      <div class="nav-item" data-view="ledgerbalance" onclick="Router.go('ledgerbalance');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">account_balance_wallet</span> Ledger Balance</div>
       <div class="nav-item" data-view="products" onclick="Router.go('products');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">inventory_2</span> Products</div>
-      <div class="nav-item" data-view="newpurchase" onclick="Router.go('newpurchase');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">calculate</span> Purchase Bill</div>
-      <div class="nav-item" data-view="purchases" onclick="Router.go('purchases');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">move_to_inbox</span> Purchases History</div>
-      <div class="nav-item" data-view="suppliers" onclick="Router.go('suppliers');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">factory</span> Suppliers</div>
-      <div class="nav-item" data-view="pipeline" onclick="Router.go('pipeline');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">trending_up</span> Sales Pipeline</div>
-      <div class="nav-item" data-view="salesperformance" onclick="Router.go('salesperformance');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">leaderboard</span> Sales Performance</div>
-      <div class="nav-item" data-view="profitability" onclick="Router.go('profitability');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">query_stats</span> Profitability</div>
-      <div class="nav-item" data-view="reports" onclick="Router.go('reports');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">bar_chart</span> Reports</div>
+      <div class="nav-group" id="navGroupHistory">
+        <div class="nav-group-head" onclick="UI.toggleNavGroup(this)"><span class="material-symbols-outlined nav-icon">history</span> History <span class="material-symbols-outlined nav-caret">expand_more</span></div>
+        <div class="nav-group-body">
+        <div class="nav-item" data-view="newpurchase" onclick="Router.go('newpurchase');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">calculate</span> Purchase Bill</div>
+        <div class="nav-item" data-view="purchases" onclick="Router.go('purchases');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">move_to_inbox</span> Purchases History</div>
+        <div class="nav-item" data-view="suppliers" onclick="Router.go('suppliers');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">factory</span> Suppliers</div>
+        <div class="nav-item" data-view="pipeline" onclick="Router.go('pipeline');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">trending_up</span> Sales Pipeline</div>
+        <div class="nav-item" data-view="salesperformance" onclick="Router.go('salesperformance');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">leaderboard</span> Sales Performance</div>
+        <div class="nav-item" data-view="profitability" onclick="Router.go('profitability');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">query_stats</span> Profitability</div>
+        <div class="nav-item" data-view="reports" onclick="Router.go('reports');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">bar_chart</span> Reports</div>
+        </div>
+      </div>
       <div class="nav-item" data-view="settings" onclick="Router.go('settings');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">settings_backup_restore</span> Settings</div>
       <div class="nav-item" data-view="help" onclick="Router.go('help');UI.closeSidebar();"><span class="material-symbols-outlined nav-icon">help</span> Setup / Help</div>
     </nav>
@@ -760,6 +807,22 @@ tr.age-red td:first-child{box-shadow:inset 4px 0 0 #d9382d;}
         </div>
         <div id="custAgeLegend"></div>
         <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Firm</th><th>Phone</th><th>Bills</th><th>Lifetime Revenue</th><th>Gross Profit</th><th>Margin</th><th>Avg Bill</th><th>Pending Payment</th><th>Last Purchase</th><th>Segment</th><th></th></tr></thead><tbody id="customersTableBody"></tbody></table></div>
+      </div>
+
+      <!-- LEDGER BALANCE (customer-wise billed / received / pending) -->
+      <div class="view" id="view-ledgerbalance">
+        <div class="page-title">Ledger Balance</div>
+        <div class="page-sub">Customer-wise bills, payments received (cash / online, with dates) and pending balance. Tap a customer to expand.</div>
+        <div class="grid grid-4" id="lbKPIs"></div>
+        <div class="filter-bar mt16">
+          <input placeholder="Search customer, firm or phone" id="lbSearch" oninput="LedgerBalance.render()"/>
+          <select id="lbFilter" onchange="LedgerBalance.render()"><option value="">All customers</option><option value="pending">With pending balance</option><option value="clear">Fully paid</option></select>
+          <select id="lbSort" onchange="LedgerBalance.render()"><option value="pending">Sort: Highest pending</option><option value="billed">Sort: Highest billed</option><option value="name">Sort: Name A–Z</option><option value="recent">Sort: Latest bill</option></select>
+          <button class="btn btn-sm" onclick="LedgerBalance.expandAll(true)">Expand all</button>
+          <button class="btn btn-sm" onclick="LedgerBalance.expandAll(false)">Collapse all</button>
+          <button class="btn btn-sm" onclick="LedgerBalance.load()">↻ Refresh</button>
+        </div>
+        <div id="lbList"></div>
       </div>
 
       <!-- CUSTOMER DETAIL -->
@@ -1179,7 +1242,7 @@ tr.age-red td:first-child{box-shadow:inset 4px 0 0 #d9382d;}
   <div class="modal" style="width:640px;">
     <div class="modal-head"><h3>Bill Details</h3><button class="modal-close" onclick="ModalUI.close('modalBillView')">✕</button></div>
     <div class="modal-body" id="billViewBody"></div>
-    <div class="modal-foot"><button class="btn" onclick="ModalUI.close('modalBillView')">Close</button><button class="btn" id="billReceiveFromViewBtn" style="display:none;border-color:var(--green);color:var(--green);" onclick="BillsList.openReceive(BillsList._viewing && BillsList._viewing.id)">💰 Receive Payment</button><button class="btn btn-primary" id="billEditFromViewBtn" onclick="BillsList.edit(BillsList._viewing && BillsList._viewing.id)">Edit Bill</button><button class="btn btn-primary" onclick="BillsList.printFromView()">Print</button></div>
+    <div class="modal-foot"><button class="btn" onclick="ModalUI.close('modalBillView')">Close</button><button class="btn btn-primary" id="billEditFromViewBtn" onclick="BillsList.edit(BillsList._viewing && BillsList._viewing.id)">Edit Bill</button><button class="btn btn-primary" onclick="BillsList.printFromView()">Print</button></div>
   </div>
 </div>
 
@@ -1227,6 +1290,30 @@ tr.age-red td:first-child{box-shadow:inset 4px 0 0 #d9382d;}
       <div class="form-row"><label>Reference / Note <span class="small text-mut">(UTR, cheque no., etc. — optional)</span></label><input id="rpNote" type="text" maxlength="120"/></div>
     </div>
     <div class="modal-foot"><button class="btn" onclick="ModalUI.close('modalReceivePayment')">Cancel</button><button class="btn btn-primary" id="rpSaveBtn" onclick="BillsList.confirmReceive()">Save Payment</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalEditPayment">
+  <div class="modal" style="width:460px;">
+    <div class="modal-head"><h3 id="epTitle">Edit Payment</h3><button class="modal-close" onclick="ModalUI.close('modalEditPayment')">✕</button></div>
+    <div class="modal-body">
+      <div id="epSummary" class="totals-box"></div>
+      <div class="form-row mt16">
+        <label>Amount *</label>
+        <input id="epAmount" type="number" min="0" step="0.01" oninput="PaymentEdit.preview()"/>
+        <div class="small mt8" id="epPreview"></div>
+      </div>
+      <div id="epExtra">
+        <div class="form-grid">
+          <div class="form-row"><label>Payment Mode</label>
+            <select id="epMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option>Card</option><option>Other</option></select>
+          </div>
+          <div class="form-row"><label>Date Received</label><input id="epDate" type="date"/></div>
+        </div>
+        <div class="form-row"><label>Reference / Note <span class="small text-mut">(optional)</span></label><input id="epNote" type="text" maxlength="120"/></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-danger" id="epDeleteBtn" style="margin-right:auto;" onclick="PaymentEdit.removeFromModal()">🗑 Delete Entry</button><button class="btn" onclick="ModalUI.close('modalEditPayment')">Cancel</button><button class="btn btn-primary" id="epSaveBtn" onclick="PaymentEdit.save()">Save Changes</button></div>
   </div>
 </div>
 
@@ -1548,6 +1635,11 @@ const BillsDAL = {
     const snap = await withTimeout(getDocs(q), 20000, 'Loading bills');
     return sortByDateDesc(snap.docs.map(d=>({id:d.id,...d.data()})));
   },
+  async listAll(){
+    // Every bill (used by the Ledger Balance page). Single-field order => no composite index needed.
+    const snap = await withTimeout(getDocs(query(collection(db,'bills'), orderBy('date','desc'))), 30000, 'Loading ledger');
+    return snap.docs.map(d=>({id:d.id,...d.data()}));
+  },
   async listByProduct(productId){
     const q = query(collection(db,'bills'), where('productIds','array-contains',productId));
     const snap = await withTimeout(getDocs(q), 20000, 'Loading bills');
@@ -1618,12 +1710,99 @@ const BillsDAL = {
       const balance = round2(bal - amount);
       tx.update(ref, { paidAmount, balance, paymentHistory, updatedAt: serverTimestamp(), updatedBy: who });
       tx.set(payRef, {
-        billId: id, billNumber: b.billNumber||'', customerId: b.customerId||null, customerName: b.customerSnapshot?.name||'',
+        billId: id, entryId: entry.id, billNumber: b.billNumber||'', customerId: b.customerId||null, customerName: b.customerSnapshot?.name||'',
         amount: round2(amount), mode, note: note||'', date: entry.date, receivedBy: who, createdAt: serverTimestamp()
       });
       return { paidAmount, balance, paymentHistory, billNumber: b.billNumber };
     });
     await Audit.log('Payment Received', id, {billNumber: out.billNumber, amount, mode, balanceAfter: out.balance});
+    return out;
+  },
+  // Admin: change the amount / mode / date / note of one payment received later.
+  async editPayment(id, entryId, {amount, mode, note, date}){
+    const ref = doc(db,'bills',id);
+    const who = { uid: State.currentUser.uid, name: State.profile?.name || State.currentUser.email };
+    const out = await runTransaction(db, async (tx)=>{
+      const snap = await tx.get(ref);
+      if(!snap.exists()) throw new Error('Bill not found');
+      const b = snap.data();
+      if(b.status==='void') throw new Error('Cannot edit a payment on a voided bill');
+      const hist = b.paymentHistory||[];
+      const idx = hist.findIndex(p=>p.id===entryId);
+      if(idx<0) throw new Error('Payment entry not found (it may already be deleted)');
+      const old = hist[idx];
+      const newAmt = round2(amount);
+      if(!(newAmt>0)) throw new Error('Enter an amount greater than 0 (use Delete to remove the entry)');
+      const paidAmount = round2((b.paidAmount||0) - (old.amount||0) + newAmt);
+      if(paidAmount > round2(b.grandTotal||0) + 0.001) throw new Error('Total received would exceed the bill total ('+money(b.grandTotal)+')');
+      const balance = round2((b.grandTotal||0) - paidAmount);
+      const entry = Object.assign({}, old, { amount:newAmt, mode, note: note||'', date: Timestamp.fromDate(date) });
+      const paymentHistory = hist.map((p,i)=> i===idx ? entry : p);
+      tx.update(ref, { paidAmount, balance, paymentHistory, updatedAt: serverTimestamp(), updatedBy: who });
+      return { paidAmount, balance, paymentHistory, billNumber: b.billNumber, old, entry };
+    });
+    // keep the separate 'payments' collection record in step (best effort, admin only by rules)
+    try{
+      const snap = await getDocs(query(collection(db,'payments'), where('billId','==',id)));
+      const o = out.old, oMs = dateFromTS(o.date).getTime();
+      const match = snap.docs.find(d=>d.data().entryId===entryId)
+        || snap.docs.find(d=>{ const x=d.data(); return !x.entryId && round2(x.amount)===round2(o.amount) && x.mode===o.mode && (x.note||'')===(o.note||'') && dateFromTS(x.date).getTime()===oMs; });
+      if(match) await updateDoc(match.ref, { amount: out.entry.amount, mode: out.entry.mode, note: out.entry.note, date: out.entry.date });
+    }catch(err){ console.warn('Could not update payments record', err); }
+    await Audit.log('Payment Edited', id, {billNumber: out.billNumber, from: out.old.amount, to: out.entry.amount, mode: out.entry.mode, balanceAfter: out.balance});
+    return out;
+  },
+  // Admin: change (or zero out) the amount that was paid at the time of billing.
+  async editBillingPayment(id, amount){
+    const ref = doc(db,'bills',id);
+    const who = { uid: State.currentUser.uid, name: State.profile?.name || State.currentUser.email };
+    const out = await runTransaction(db, async (tx)=>{
+      const snap = await tx.get(ref);
+      if(!snap.exists()) throw new Error('Bill not found');
+      const b = snap.data();
+      if(b.status==='void') throw new Error('Cannot edit a payment on a voided bill');
+      const hist = b.paymentHistory||[];
+      const histSum = round2(hist.reduce((sm,p)=>sm+(p.amount||0),0));
+      const oldAtBilling = round2(Math.max(0,(b.paidAmount||0)-histSum));
+      const newAmt = round2(amount);
+      if(!(newAmt>=0)) throw new Error('Amount cannot be negative');
+      const paidAmount = round2(histSum + newAmt);
+      if(paidAmount > round2(b.grandTotal||0) + 0.001) throw new Error('Total received would exceed the bill total ('+money(b.grandTotal)+')');
+      const balance = round2((b.grandTotal||0) - paidAmount);
+      tx.update(ref, { paidAmount, balance, updatedAt: serverTimestamp(), updatedBy: who });
+      return { paidAmount, balance, paymentHistory: hist, billNumber: b.billNumber, oldAtBilling, newAtBilling: newAmt, mode: b.paymentMode };
+    });
+    await Audit.log('Billing Payment Edited', id, {billNumber: out.billNumber, from: out.oldAtBilling, to: out.newAtBilling, balanceAfter: out.balance});
+    return out;
+  },
+  // Reverse (delete) one wrongly-entered payment: restores the bill's paid/balance and removes the matching ledger record.
+  async deletePayment(id, entryId){
+    const ref = doc(db,'bills',id);
+    const who = { uid: State.currentUser.uid, name: State.profile?.name || State.currentUser.email };
+    const out = await runTransaction(db, async (tx)=>{
+      const snap = await tx.get(ref);
+      if(!snap.exists()) throw new Error('Bill not found');
+      const b = snap.data();
+      const hist = b.paymentHistory||[];
+      const idx = hist.findIndex(p=>p.id===entryId);
+      if(idx<0) throw new Error('Payment entry not found (it may already be deleted)');
+      const entry = hist[idx];
+      const paymentHistory = hist.filter((_,i)=>i!==idx);
+      const paidAmount = round2(Math.max(0,(b.paidAmount||0) - (entry.amount||0)));
+      const balance = round2((b.balance||0) + (entry.amount||0));
+      tx.update(ref, { paidAmount, balance, paymentHistory, updatedAt: serverTimestamp(), updatedBy: who });
+      return { paidAmount, balance, paymentHistory, billNumber: b.billNumber, entry };
+    });
+    // Remove the matching record from the 'payments' collection (best effort, admin only by rules)
+    try{
+      const snap = await getDocs(query(collection(db,'payments'), where('billId','==',id)));
+      const e = out.entry;
+      const eMs = dateFromTS(e.date).getTime();
+      const match = snap.docs.find(d=>d.data().entryId===entryId)
+        || snap.docs.find(d=>{ const x=d.data(); return !x.entryId && round2(x.amount)===round2(e.amount) && x.mode===e.mode && (x.note||'')===(e.note||'') && dateFromTS(x.date).getTime()===eMs; });
+      if(match) await deleteDoc(match.ref);
+    }catch(err){ console.warn('Could not remove payments record', err); }
+    await Audit.log('Payment Deleted', id, {billNumber: out.billNumber, amount: out.entry.amount, mode: out.entry.mode, balanceAfter: out.balance});
     return out;
   }
 };
@@ -1834,10 +2013,12 @@ const Router = {
   go(view, param){
     document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.querySelectorAll('.nav-group').forEach(g=>g.classList.remove('has-active'));
     const el = document.getElementById('view-'+view);
     if(el) el.classList.add('active');
     const navEl = document.querySelector(`.nav-item[data-view="${view}"]`);
     if(navEl) navEl.classList.add('active');
+    if(navEl){ const grp = navEl.closest('.nav-group'); if(grp) grp.classList.add('open','has-active'); }
     this.current = view;
     if(view==='dashboard') Dashboard.render();
     if(view==='newbill') BillUI.reset();
@@ -1850,6 +2031,7 @@ const Router = {
     if(view==='profitability') Profitability.render();
     if(view==='pipeline') PipelineUI.load();
     if(view==='salesperformance') SalesPerformance.load();
+    if(view==='ledgerbalance') LedgerBalance.load();
     if(view==='reports') { /* wait for user to run */ }
     if(view==='settings') SettingsUI.load();
     if(view==='help') HelpUI.render();
@@ -2577,7 +2759,6 @@ const BillsList = {
         <td>${b.status==='void'? '<span class="badge badge-red">VOIDED</span>' : '<span class="badge badge-green">ACTIVE</span>'}</td>
         <td>
           <button class="btn btn-sm" onclick="BillsList.view('${b.id}')">View</button>
-          ${b.status!=='void' && (b.balance||0)>0 ? `<button class="btn btn-sm" style="border-color:var(--green);color:var(--green);" onclick="BillsList.openReceive('${b.id}')">💰 Receive</button>` : ''}
           ${b.status!=='void' && admin ? `<button class="btn btn-sm btn-primary" onclick="BillsList.edit('${b.id}')">Edit</button><button class="btn btn-sm btn-danger" onclick="BillsList.openVoid('${b.id}')">Void</button>` : ''}
         </td>
       </tr>`;
@@ -2609,8 +2790,8 @@ const BillsList = {
       </div>
       ${(b.paymentHistory||[]).length ? `
       <div class="mt16"><b>Payments Received Later</b></div>
-      <table class="mt8"><thead><tr><th>Date</th><th>Mode</th><th>Amount</th><th>Note</th><th>By</th></tr></thead>
-      <tbody>${b.paymentHistory.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${this._esc(p.mode)}</td><td>${money(p.amount)}</td><td>${this._esc(p.note)||'—'}</td><td>${this._esc(p.receivedBy)||'—'}</td></tr>`).join('')}</tbody></table>` : ''}`;
+      <table class="mt8"><thead><tr><th>Date</th><th>Mode</th><th>Amount</th><th>Note</th><th>By</th>${admin && b.status!=='void' ? '<th></th>' : ''}</tr></thead>
+      <tbody>${b.paymentHistory.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${this._esc(p.mode)}</td><td>${money(p.amount)}</td><td>${this._esc(p.note)||'—'}</td><td>${this._esc(p.receivedBy)||'—'}</td>${admin && b.status!=='void' ? `<td style="white-space:nowrap;"><button class="btn btn-sm" title="Edit this payment" onclick="PaymentEdit.open('${b.id}','${p.id}')">✏️ Edit</button> <button class="btn btn-sm btn-danger" title="Delete this payment entry" onclick="BillsList.deletePayment('${b.id}','${p.id}')">🗑 Delete</button></td>` : ''}</tr>`).join('')}</tbody></table>` : ''}`;
     const rb = document.getElementById('billReceiveFromViewBtn');
     if(rb) rb.style.display = (b.status!=='void' && (b.balance||0)>0) ? '' : 'none';
     const eb = document.getElementById('billEditFromViewBtn');
@@ -2675,6 +2856,7 @@ const BillsList = {
       if(b) Object.assign(b, {paidAmount: out.paidAmount, balance: out.balance, paymentHistory: out.paymentHistory});
       if(this._viewing && this._viewing.id===id && this._viewing!==b) Object.assign(this._viewing, {paidAmount: out.paidAmount, balance: out.balance, paymentHistory: out.paymentHistory});
       ModalUI.close('modalReceivePayment');
+      try{ Payments.syncLocal(id, {paidAmount: out.paidAmount, balance: out.balance, paymentHistory: out.paymentHistory}); }catch(e){}
       this.render();
       if(document.getElementById('modalBillView').classList.contains('show') && b) this.view(id);
       Toast.show(`${money(amount)} received on ${out.billNumber||'bill'}` + (out.balance===0 ? ' — fully paid ✓' : ` — balance ${money(out.balance)}`), 'ok');
@@ -2690,6 +2872,32 @@ const BillsList = {
       Toast.show(denied ? 'Permission denied — update Firestore rules (Settings → Security Rules)' : ('Could not save payment: '+e.message), 'err');
     }finally{
       this._receiving = false; btn.disabled = false; btn.textContent = 'Save Payment';
+    }
+  },
+  async deletePayment(billId, entryId){
+    if(!isAdmin()){ Toast.show('Only an Admin can delete payment entries','err'); return; }
+    const b = State.billsCache.find(x=>x.id===billId) || (this._viewing && this._viewing.id===billId ? this._viewing : null);
+    const p = b && (b.paymentHistory||[]).find(x=>x.id===entryId);
+    if(!p){ Toast.show('Payment entry not found','err'); return; }
+    if(!confirm(`Delete this payment?\n\n${fmtDate(p.date)} · ${p.mode} · ${money(p.amount)}\n\nThe amount will be added back to the bill's balance. This cannot be undone.`)) return;
+    try{
+      const out = await BillsDAL.deletePayment(billId, entryId);
+      const upd = {paidAmount: out.paidAmount, balance: out.balance, paymentHistory: out.paymentHistory};
+      if(b) Object.assign(b, upd);
+      if(this._viewing && this._viewing.id===billId && this._viewing!==b) Object.assign(this._viewing, upd);
+      this.render();
+      if(b) this.view(billId);
+      Toast.show(`${money(out.entry.amount)} payment deleted — balance now ${money(out.balance)}`,'ok');
+      try{ if(Router.current==='dashboard') Dashboard.render(); }catch(e){}
+      try{
+        const cb = (typeof CustomerDetail!=='undefined' && CustomerDetail._bills) ? CustomerDetail._bills.find(x=>x.id===billId) : null;
+        if(cb) Object.assign(cb, upd);
+        if(Router.current==='customerDetail' && CustomerDetail._id) CustomerDetail.open(CustomerDetail._id);
+        Loader.reloadCustomersProducts(true).then(()=>{ if(Router.current==='customers') CustomersList.render(); }).catch(()=>{});
+      }catch(e){}
+    }catch(e){
+      const denied = /permission|insufficient/i.test(e.message||'');
+      Toast.show(denied ? 'Permission denied — update Firestore rules (Settings → Security Rules)' : ('Could not delete payment: '+e.message), 'err');
     }
   },
   edit(id){
@@ -3105,8 +3313,7 @@ const CustomerDetail = {
       <td>${money(b.grandTotal)}</td><td>${isAdmin()?money(b.totalCost):'—'}</td><td>${isAdmin()?money(b.grossProfit):'—'}</td>
       <td>${money(b.paidAmount)}</td><td${owing ? ' style="color:var(--red);font-weight:600;"' : ''}>${money(b.balance)}</td><td>${BillsList.pendingCell(b)}</td><td>${b.paymentMode||''}</td>
       <td>${b.status==='void'? '<span class="badge badge-red">VOIDED</span>' : '<span class="badge badge-green">ACTIVE</span>'}</td>
-      <td><button class="btn btn-sm" onclick="CustomerDetail.viewBill('${b.id}')">View</button>
-        ${owing ? `<button class="btn btn-sm" style="border-color:var(--green);color:var(--green);" onclick="CustomerDetail.receive('${b.id}')">💰 Receive</button>` : ''}</td></tr>`;
+      <td><button class="btn btn-sm" onclick="CustomerDetail.viewBill('${b.id}')">View</button></td></tr>`;
     }catch(rowErr){ console.error('Bill row failed', b, rowErr); return `<tr><td colspan="12" class="text-mut">Could not display bill ${b.billNumber||b.id}: ${rowErr.message}</td></tr>`; } }).join('') || '<tr><td colspan="12" class="text-mut" style="text-align:center;padding:20px;">No bills for this customer yet.</td></tr>';
     }catch(histErr){
       console.error('Purchase history render failed', histErr);
@@ -3161,6 +3368,8 @@ const LEDGER_CSS = `
 .lg-doc .lg-box b{font-size:17px;}
 .lg-doc .lg-due{background:#fff4ec;border-color:#f26522;}
 .lg-doc .lg-clear{background:#eaf7f0;border-color:#1b8a5a;}
+.lg-doc td.lg-act{white-space:nowrap;text-align:right;}
+.lg-doc .lg-act .btn{padding:3px 8px;font-size:12px;}
 .lg-doc .lg-foot{margin-top:18px;font-size:11px;color:#4a5668;display:flex;justify-content:space-between;gap:16px;}
 `;
 const Ledger = {
@@ -3172,13 +3381,17 @@ const Ledger = {
     st.textContent = LEDGER_CSS + '@media print{#printArea .lg-doc{font-size:11.5px;} #printArea .lg-doc table{page-break-inside:auto;} #printArea .lg-doc tr{page-break-inside:avoid;}}';
     document.head.appendChild(st);
   },
-  async open(){
-    const id = CustomerDetail._id;
-    if(!id){ Toast.show('Open a customer first','err'); return; }
+  // open()                          -> statement for the customer currently open in Customer Detail
+  // open(customerId, bills, custInfo) -> statement for any customer (used by the Ledger Balance page)
+  async open(customerId, billsOverride, custFallback){
+    const id = customerId || CustomerDetail._id;
+    if(!id && !custFallback){ Toast.show('Open a customer first','err'); return; }
     this._ensureStyle();
-    this._c = State.customers.find(x=>x.id===id) || await CustomersDAL.get(id);
-    this._bills = CustomerDetail._bills || [];
-    if(!this._bills.length){
+    let c = id ? State.customers.find(x=>x.id===id) : null;
+    if(!c && id){ try{ c = await CustomersDAL.get(id); }catch(e){ c = null; } }
+    this._c = c || custFallback || {};
+    this._bills = billsOverride || (customerId ? [] : (CustomerDetail._bills || []));
+    if(!this._bills.length && id && !billsOverride){
       try{ this._bills = await BillsDAL.listByCustomer(id); }catch(e){ Toast.show('Could not load bills: '+(e.message||e),'err'); return; }
     }
     document.getElementById('lgFrom').value = '';
@@ -3197,9 +3410,9 @@ const Ledger = {
       const hist = b.paymentHistory||[];
       const histSum = round2(hist.reduce((sm,p)=>sm+(p.amount||0),0));
       const atBilling = round2(Math.max(0,(b.paidAmount||0)-histSum));
-      if(atBilling>0) ev.push({d, ord:1, ref:b.billNumber, desc:`Payment at billing (${b.paymentMode||'—'}) — Bill ${b.billNumber||''}`, debit:0, credit:atBilling});
+      if(atBilling>0) ev.push({d, ord:1, ref:b.billNumber, billId:b.id, pid:'__billing', desc:`Payment at billing (${b.paymentMode||'—'}) — Bill ${b.billNumber||''}`, debit:0, credit:atBilling});
       hist.forEach(p=>{
-        ev.push({d: dateFromTS(p.date), ord:2, ref:b.billNumber, desc:`Payment received (${p.mode||'—'})${p.note? ' · Ref: '+p.note : ''} — Bill ${b.billNumber||''}`, debit:0, credit: round2(p.amount||0)});
+        ev.push({d: dateFromTS(p.date), ord:2, ref:b.billNumber, billId:b.id, pid:p.id, desc:`Payment received (${p.mode||'—'})${p.note? ' · Ref: '+p.note : ''} — Bill ${b.billNumber||''}`, debit:0, credit: round2(p.amount||0)});
       });
     });
     ev.sort((a,b)=> (a.d-b.d) || (a.ord-b.ord));
@@ -3225,12 +3438,12 @@ const Ledger = {
     return (L.from? fmtDate(L.from) : 'Beginning') + ' to ' + (L.to? fmtDate(L.to) : fmtDate(new Date()));
   },
   _balLabel(v){ return v>0.004 ? `${money(v)} Dr` : (v<-0.004 ? `${money(-v)} Cr` : money(0)); },
-  docHTML(){
+  docHTML(editable){
     const g = State.settings.general||{}, c = this._c||{};
     const L = this.compute();
     const due = L.closing > 0.004;
-    const rowsHtml = (L.from? `<tr class="lg-open"><td>${this._esc(fmtDate(L.from))}</td><td>Opening balance</td><td class="num"></td><td class="num"></td><td class="num">${this._balLabel(L.opening)}</td></tr>` : '')
-      + L.rows.map(r=>`<tr><td>${this._esc(fmtDate(r.d))}</td><td>${this._esc(r.desc)}</td><td class="num">${r.debit? money(r.debit):''}</td><td class="num">${r.credit? money(r.credit):''}</td><td class="num">${this._balLabel(r.balance)}</td></tr>`).join('');
+    const rowsHtml = (L.from? `<tr class="lg-open"><td>${this._esc(fmtDate(L.from))}</td><td>Opening balance</td><td class="num"></td><td class="num"></td><td class="num">${this._balLabel(L.opening)}</td>${editable?'<td></td>':''}</tr>` : '')
+      + L.rows.map(r=>{ const act = editable ? `<td class="lg-act">${r.pid ? `<button class="btn btn-sm" title="Edit amount" onclick="PaymentEdit.open('${this._esc(r.billId)}','${this._esc(r.pid)}')">✏️</button> <button class="btn btn-sm btn-danger" title="Delete this entry" onclick="PaymentEdit.remove('${this._esc(r.billId)}','${this._esc(r.pid)}')">🗑</button>` : ''}</td>` : ''; return `<tr><td>${this._esc(fmtDate(r.d))}</td><td>${this._esc(r.desc)}</td><td class="num">${r.debit? money(r.debit):''}</td><td class="num">${r.credit? money(r.credit):''}</td><td class="num">${this._balLabel(r.balance)}</td>${act}</tr>`; }).join('');
     return `<div class="lg-doc">
       <div class="lg-head">
         <div>
@@ -3250,14 +3463,17 @@ const Ledger = {
         <div class="lg-box ${due?'lg-due':'lg-clear'}"><small>${due?'Balance Due':'Closing Balance'}</small><b>${this._balLabel(L.closing)}</b></div>
       </div>
       <table>
-        <thead><tr><th style="width:92px;">Date</th><th>Particulars</th><th class="num">Debit (Billed)</th><th class="num">Credit (Received)</th><th class="num">Balance</th></tr></thead>
-        <tbody>${rowsHtml || '<tr><td colspan="5" style="text-align:center;padding:18px;color:#4a5668;">No transactions in this period.</td></tr>'}</tbody>
-        <tfoot><tr><td colspan="2">Closing Balance</td><td class="num">${money(L.totalDebit)}</td><td class="num">${money(L.totalCredit)}</td><td class="num">${this._balLabel(L.closing)}</td></tr></tfoot>
+        <thead><tr><th style="width:92px;">Date</th><th>Particulars</th><th class="num">Debit (Billed)</th><th class="num">Credit (Received)</th><th class="num">Balance</th>${editable?'<th class="num">Edit</th>':''}</tr></thead>
+        <tbody>${rowsHtml || '<tr><td colspan="${editable?6:5}" style="text-align:center;padding:18px;color:#4a5668;">No transactions in this period.</td></tr>'}</tbody>
+        <tfoot><tr><td colspan="2">Closing Balance</td><td class="num">${money(L.totalDebit)}</td><td class="num">${money(L.totalCredit)}</td><td class="num">${this._balLabel(L.closing)}</td>${editable?'<td></td>':''}</tr></tfoot>
       </table>
       <div class="lg-foot"><span>Dr = amount payable by customer · Cr = advance / credit with us.<br/>Please inform us of any discrepancy within 7 days.</span><span style="text-align:right;">This is a computer-generated statement.${g.signatoryName? '<br/>For '+this._esc(g.businessName||'PI')+'<br/><b>'+this._esc(g.signatoryName)+'</b>':''}</span></div>
     </div>`;
   },
-  render(){ document.getElementById('ledgerBody').innerHTML = this.docHTML(); },
+  render(){
+    const adm = isAdmin();
+    document.getElementById('ledgerBody').innerHTML = (adm ? '<div class="small text-mut" style="margin-bottom:8px;">Admin: use ✏️ to change an amount and 🗑 to delete a duplicate payment entry. These controls never appear in Print, Download or WhatsApp.</div>' : '') + this.docHTML(adm);
+  },
   textSummary(){
     const g = State.settings.general||{}, c = this._c||{}; const L = this.compute();
     const last = L.rows.slice(-8);
@@ -3306,6 +3522,261 @@ const Ledger = {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
   }
+};
+
+/* ---------------------------- PAYMENTS: shared refresh + admin edit/delete of payment entries ---------------------------- */
+const Payments = {
+  // Update the in-memory copy of a bill everywhere it is cached and refresh what is on screen.
+  syncLocal(billId, upd){
+    [State.billsCache, CustomerDetail._bills, LedgerBalance._bills, Ledger._bills].forEach(list=>{
+      const x = (list||[]).find(y=>y.id===billId); if(x) Object.assign(x, upd);
+    });
+    if(BillsList._viewing && BillsList._viewing.id===billId) Object.assign(BillsList._viewing, upd);
+    try{ if(Router.current==='ledgerbalance') LedgerBalance.render(); }catch(e){}
+    try{ if(document.getElementById('modalLedger').classList.contains('show')) Ledger.render(); }catch(e){}
+  },
+  sync(billId, upd){
+    this.syncLocal(billId, upd);
+    try{ if(document.getElementById('modalBillView').classList.contains('show')) BillsList.view(billId); }catch(e){}
+    try{ if(Router.current==='bills') BillsList.render(); }catch(e){}
+    try{ if(Router.current==='dashboard') Dashboard.render(); }catch(e){}
+    try{ if(Router.current==='customerDetail' && CustomerDetail._id) CustomerDetail.open(CustomerDetail._id); }catch(e){}
+    try{ Loader.reloadCustomersProducts(true).then(()=>{ if(Router.current==='customers') CustomersList.render(); }).catch(()=>{}); }catch(e){}
+  }
+};
+
+const PaymentEdit = {
+  _ctx: null, _saving: false,
+  _bill(id){
+    const lists = [Ledger._bills, LedgerBalance._bills, State.billsCache, CustomerDetail._bills];
+    for(const l of lists){ const x = (l||[]).find(y=>y.id===id); if(x) return x; }
+    return (BillsList._viewing && BillsList._viewing.id===id) ? BillsList._viewing : null;
+  },
+  _localDate(ts){ const d = dateFromTS(ts); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); },
+  _current(b, pid){
+    const hist = b.paymentHistory||[];
+    if(pid==='__billing'){
+      const histSum = round2(hist.reduce((sm,p)=>sm+(p.amount||0),0));
+      return { amount: round2(Math.max(0,(b.paidAmount||0)-histSum)), mode: b.paymentMode||'Cash', date: b.date, note: '' };
+    }
+    return hist.find(p=>p.id===pid) || null;
+  },
+  open(billId, pid){
+    if(!isAdmin()){ Toast.show('Only an Admin can edit payments','err'); return; }
+    const b = this._bill(billId); if(!b){ Toast.show('Bill not found','err'); return; }
+    if(b.status==='void'){ Toast.show('This bill is voided','err'); return; }
+    const cur = this._current(b, pid); if(!cur){ Toast.show('Payment entry not found','err'); return; }
+    const billing = pid==='__billing';
+    this._ctx = { billId, pid, billing, cur, b };
+    document.getElementById('epTitle').textContent = billing ? 'Edit Payment Made at Billing' : 'Edit Payment Received';
+    document.getElementById('epSummary').innerHTML = `
+      <div class="trow"><span>Bill</span><span><b>${BillsList._esc(b.billNumber)}</b> · ${BillsList._esc(b.customerSnapshot?.name)}</span></div>
+      <div class="trow"><span>Bill Total</span><span>${money(b.grandTotal)}</span></div>
+      <div class="trow"><span>Entry Date</span><span>${fmtDate(cur.date)}</span></div>
+      <div class="trow grand"><span>This Entry</span><span>${money(cur.amount)}</span></div>`;
+    document.getElementById('epAmount').value = cur.amount;
+    document.getElementById('epExtra').style.display = billing ? 'none' : '';
+    if(!billing){
+      const sel = document.getElementById('epMode');
+      if(![...sel.options].some(o=>o.value===cur.mode || o.text===cur.mode)){ const o = document.createElement('option'); o.text = cur.mode||'Other'; sel.add(o); }
+      sel.value = cur.mode || 'Cash';
+      const dEl = document.getElementById('epDate'); dEl.value = this._localDate(cur.date); dEl.max = this._localDate(new Date());
+      document.getElementById('epNote').value = cur.note || '';
+    }
+    this.preview();
+    ModalUI.open('modalEditPayment');
+    setTimeout(()=>{ const a = document.getElementById('epAmount'); a.focus(); a.select(); }, 50);
+  },
+  preview(){
+    const c = this._ctx; if(!c) return;
+    const el = document.getElementById('epPreview');
+    const amt = Number(document.getElementById('epAmount').value);
+    const maxAmt = round2((c.b.grandTotal||0) - ((c.b.paidAmount||0) - (c.cur.amount||0)));
+    if(!(amt>=0) || isNaN(amt)){ el.innerHTML = '<span class="text-mut">Enter the correct amount.</span>'; return; }
+    if(amt > maxAmt + 0.001){ el.innerHTML = `<span style="color:var(--red);">Too high — the most this entry can be is ${money(maxAmt)}.</span>`; return; }
+    const bal = round2((c.b.grandTotal||0) - ((c.b.paidAmount||0) - (c.cur.amount||0) + amt));
+    el.innerHTML = `Bill balance after this change: <b>${money(bal)}</b> <span class="text-mut">(max for this entry ${money(maxAmt)})</span>`;
+  },
+  async save(){
+    const c = this._ctx; if(!c || this._saving) return;
+    const amount = round2(Number(document.getElementById('epAmount').value));
+    if(isNaN(amount) || amount<0){ Toast.show('Enter a valid amount','err'); return; }
+    if(!c.billing && !(amount>0)){ Toast.show('Amount must be greater than 0 — use Delete Entry to remove it','err'); return; }
+    this._saving = true;
+    const btn = document.getElementById('epSaveBtn'); btn.disabled = true; btn.textContent = 'Saving...';
+    try{
+      let out;
+      if(c.billing){
+        out = await BillsDAL.editBillingPayment(c.billId, amount);
+      } else {
+        const dStr = document.getElementById('epDate').value;
+        const date = (!dStr || dStr===this._localDate(c.cur.date)) ? dateFromTS(c.cur.date) : new Date(dStr+'T12:00:00');
+        out = await BillsDAL.editPayment(c.billId, c.pid, { amount, mode: document.getElementById('epMode').value, note: document.getElementById('epNote').value.trim(), date });
+      }
+      ModalUI.close('modalEditPayment');
+      Payments.sync(c.billId, { paidAmount: out.paidAmount, balance: out.balance, paymentHistory: out.paymentHistory });
+      Toast.show(`Payment updated — bill balance now ${money(out.balance)}`, 'ok');
+    }catch(e){
+      const denied = /permission|insufficient/i.test(e.message||'');
+      Toast.show(denied ? 'Permission denied — update Firestore rules (Settings → Security Rules)' : ('Could not update payment: '+e.message), 'err');
+    }finally{
+      this._saving = false; btn.disabled = false; btn.textContent = 'Save Changes';
+    }
+  },
+  async remove(billId, pid){
+    if(!isAdmin()){ Toast.show('Only an Admin can delete payments','err'); return false; }
+    const b = this._bill(billId); if(!b){ Toast.show('Bill not found','err'); return false; }
+    const cur = this._current(b, pid); if(!cur){ Toast.show('Payment entry not found (already deleted?)','err'); return false; }
+    const what = pid==='__billing' ? 'payment made at billing' : 'payment';
+    if(!confirm(`Delete this ${what}?\n\nBill ${b.billNumber||''} · ${fmtDate(cur.date)} · ${cur.mode||''} · ${money(cur.amount)}\n\nThe amount will be added back to the bill's balance. This cannot be undone.`)) return false;
+    try{
+      const out = pid==='__billing' ? await BillsDAL.editBillingPayment(billId, 0) : await BillsDAL.deletePayment(billId, pid);
+      Payments.sync(billId, { paidAmount: out.paidAmount, balance: out.balance, paymentHistory: out.paymentHistory });
+      Toast.show(`${money(cur.amount)} entry deleted — bill balance now ${money(out.balance)}`, 'ok');
+      return true;
+    }catch(e){
+      const denied = /permission|insufficient/i.test(e.message||'');
+      Toast.show(denied ? 'Permission denied — update Firestore rules (Settings → Security Rules)' : ('Could not delete payment: '+e.message), 'err');
+      return false;
+    }
+  },
+  async removeFromModal(){
+    const c = this._ctx; if(!c) return;
+    const ok = await this.remove(c.billId, c.pid);
+    if(ok) ModalUI.close('modalEditPayment');
+  }
+};
+
+/* ---------------------------- LEDGER BALANCE (customer-wise billed vs received vs pending — client view) ---------------------------- */
+const LedgerBalance = {
+  _bills: [], _open: new Set(), _loading: false, _groupsCache: [],
+  async load(){
+    if(this._loading) return;
+    this._loading = true;
+    const list = document.getElementById('lbList');
+    if(list && !this._bills.length) list.innerHTML = '<div class="text-mut" style="padding:20px;">Loading ledger…</div>';
+    try{
+      this._bills = await BillsDAL.listAll();
+    }catch(e){
+      console.error('LedgerBalance.load failed', e);
+      Toast.show('Could not load ledger: '+(e.message||e),'err');
+      if(list && !this._bills.length) list.innerHTML = '<div class="text-mut" style="padding:20px;">Could not load: '+BillsList._esc(e.message||e)+'</div>';
+    }finally{ this._loading = false; }
+    this.render();
+  },
+  _cat(mode){ return mode==='Cash' ? 'cash' : 'online'; },
+  _groups(){
+    const map = new Map();
+    this._bills.filter(b=>b.status!=='void').forEach(b=>{
+      const snap = b.customerSnapshot||{};
+      const key = b.customerId || ('walkin:'+(snap.phone||snap.name||'unknown'));
+      let g = map.get(key);
+      if(!g){
+        const c = b.customerId ? State.customers.find(x=>x.id===b.customerId) : null;
+        g = { key, sk: String(key).replace(/[^\w-]/g,'_'), id: b.customerId||null,
+          cust: c || { name: snap.name, firmName: snap.firmName, phone: snap.phone, address: snap.address },
+          name: (c&&c.name) || snap.name || 'Unknown', firm: (c&&c.firmName) || snap.firmName || '', phone: (c&&c.phone) || snap.phone || '',
+          bills: [], pays: [], billed:0, received:0, pending:0, cash:0, online:0, last:0 };
+        map.set(key, g);
+      }
+      g.bills.push(b);
+      g.billed += b.grandTotal||0; g.received += b.paidAmount||0; g.pending += b.balance||0;
+      g.last = Math.max(g.last, dateFromTS(b.date).getTime());
+      const hist = b.paymentHistory||[];
+      const histSum = round2(hist.reduce((sm,p)=>sm+(p.amount||0),0));
+      const atBilling = round2(Math.max(0,(b.paidAmount||0)-histSum));
+      if(atBilling>0) g.pays.push({ billId:b.id, billNo:b.billNumber, pid:'__billing', date:b.date, mode:b.paymentMode||'—', amount:atBilling, note:'Paid at billing', by:'' });
+      hist.forEach(p=> g.pays.push({ billId:b.id, billNo:b.billNumber, pid:p.id, date:p.date, mode:p.mode||'—', amount:p.amount||0, note:p.note||'', by:p.receivedBy||'' }));
+    });
+    const out = [...map.values()];
+    out.forEach(g=>{
+      g.billed = round2(g.billed); g.received = round2(g.received); g.pending = round2(g.pending);
+      g.pays.sort((a,b)=> dateFromTS(b.date) - dateFromTS(a.date));
+      g.pays.forEach(p=>{ if(this._cat(p.mode)==='cash') g.cash += p.amount; else g.online += p.amount; });
+      g.cash = round2(g.cash); g.online = round2(g.online);
+      g.bills.sort((a,b)=> dateFromTS(b.date) - dateFromTS(a.date));
+    });
+    return out;
+  },
+  render(){
+    const list = document.getElementById('lbList'); if(!list) return;
+    const q = (document.getElementById('lbSearch')?.value||'').trim().toLowerCase();
+    const flt = document.getElementById('lbFilter')?.value||'';
+    const sort = document.getElementById('lbSort')?.value||'pending';
+    let groups = this._groups();
+    const T = groups.reduce((t,g)=>{ t.billed+=g.billed; t.received+=g.received; t.pending+=g.pending; t.cash+=g.cash; t.online+=g.online; t.bills+=g.bills.length; if(g.pending>0.004) t.due++; return t; }, {billed:0,received:0,pending:0,cash:0,online:0,bills:0,due:0});
+    document.getElementById('lbKPIs').innerHTML = [
+      kpi('Total Billed', money(T.billed), `${T.bills} bills · ${groups.length} customers`, 'receipt_long', 'navy'),
+      kpi('Total Received', money(T.received), `Cash ${money(T.cash)} · Online ${money(T.online)}`, 'payments', 'green'),
+      kpi('Total Pending', money(T.pending), T.billed>0 ? `${(T.pending/T.billed*100).toFixed(0)}% of billed` : '—', 'account_balance_wallet', T.pending>0?'amber':'green'),
+      kpi('Customers With Dues', T.due, `${groups.length-T.due} fully paid`, 'group')
+    ].join('');
+    if(q) groups = groups.filter(g=> (g.name+' '+g.firm+' '+g.phone).toLowerCase().includes(q));
+    if(flt==='pending') groups = groups.filter(g=>g.pending>0.004);
+    if(flt==='clear') groups = groups.filter(g=>g.pending<=0.004);
+    const cmp = { pending:(a,b)=>b.pending-a.pending, billed:(a,b)=>b.billed-a.billed, name:(a,b)=>String(a.name).localeCompare(String(b.name)), recent:(a,b)=>b.last-a.last };
+    groups.sort(cmp[sort]||cmp.pending);
+    this._groupsCache = groups;
+    list.innerHTML = groups.map(g=>this._card(g)).join('') || '<div class="text-mut" style="text-align:center;padding:30px;">No customers match.</div>';
+  },
+  _card(g){
+    const e = v=>BillsList._esc(v);
+    const open = this._open.has(g.sk);
+    const due = g.pending>0.004;
+    let body = '';
+    if(open){
+      const admin = isAdmin();
+      const billRows = g.bills.map(b=>{
+        const owing = (b.balance||0)>0.004;
+        return `<tr><td>${e(b.billNumber)}</td><td>${fmtDate(b.date)}</td><td>${e((b.items||[]).map(i=>i.productNameSnapshot).filter(Boolean).slice(0,3).join(', '))}</td>
+          <td class="lb-num">${money(b.grandTotal)}</td><td class="lb-num">${money(b.paidAmount)}</td>
+          <td class="lb-num"${owing?' style="color:var(--red);font-weight:700;"':''}>${money(b.balance)}</td>
+          <td style="white-space:nowrap;"><button class="btn btn-sm" onclick="LedgerBalance.viewBill('${e(b.id)}')">View</button>
+          ${owing ? `<button class="btn btn-sm" style="border-color:var(--green);color:var(--green);" onclick="LedgerBalance.receive('${e(b.id)}')">💰 Receive</button>` : '<span class="badge badge-green">PAID</span>'}</td></tr>`;
+      }).join('');
+      const payRows = g.pays.map(p=>{
+        const cash = this._cat(p.mode)==='cash';
+        return `<tr><td>${fmtDate(p.date)}</td><td>${e(p.billNo)}</td>
+          <td><span class="badge ${cash?'badge-green':'badge-orange'}">${cash?'CASH':'ONLINE'}</span> <span class="small text-mut">${cash?'':e(p.mode)}</span></td>
+          <td class="lb-num">${money(p.amount)}</td><td class="small">${e(p.note)||'—'}</td><td class="small">${e(p.by)||'—'}</td>
+          ${admin ? `<td style="white-space:nowrap;"><button class="btn btn-sm" title="Edit amount" onclick="PaymentEdit.open('${e(p.billId)}','${e(p.pid)}')">✏️</button> <button class="btn btn-sm btn-danger" title="Delete entry" onclick="PaymentEdit.remove('${e(p.billId)}','${e(p.pid)}')">🗑</button></td>` : ''}</tr>`;
+      }).join('');
+      body = `<div class="lb-body">
+        <div class="lb-actions">
+          <button class="btn btn-sm btn-primary" onclick="LedgerBalance.statement('${e(g.sk)}')">📒 Full Statement</button>
+          ${g.id ? `<button class="btn btn-sm" onclick="CustomerDetail.open('${e(g.id)}')">Open Customer</button>` : ''}
+        </div>
+        <div class="lb-mini">
+          <div><small>Total Bills</small><b>${g.bills.length}</b></div>
+          <div><small>Total Billed</small><b>${money(g.billed)}</b></div>
+          <div><small>Cash Received</small><b style="color:var(--green);">${money(g.cash)}</b></div>
+          <div><small>Online Received</small><b style="color:var(--orange-dark);">${money(g.online)}</b></div>
+          <div><small>Total Received</small><b>${money(g.received)}</b></div>
+          <div style="${due?'border-color:var(--orange);background:var(--orange-light);':''}"><small>Pending</small><b style="${due?'color:var(--red);':'color:var(--green);'}">${money(g.pending)}</b></div>
+        </div>
+        <div class="lb-sub">Bills — total vs received vs pending</div>
+        <div class="table-wrap"><table><thead><tr><th>Bill No.</th><th>Date</th><th>Items</th><th class="lb-num">Total</th><th class="lb-num">Received</th><th class="lb-num">Pending</th><th></th></tr></thead><tbody>${billRows}</tbody></table></div>
+        <div class="lb-sub">Payments received (cash / online)</div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Bill</th><th>Mode</th><th class="lb-num">Amount</th><th>Note</th><th>By</th>${admin?'<th>Edit</th>':''}</tr></thead>
+          <tbody>${payRows || `<tr><td colspan="${admin?7:6}" class="text-mut" style="text-align:center;padding:14px;">No payments received yet.</td></tr>`}</tbody></table></div>
+      </div>`;
+    }
+    return `<div class="lb-card${open?' open':''}">
+      <div class="lb-head" onclick="LedgerBalance.toggle('${e(g.sk)}')">
+        <span class="material-symbols-outlined lb-caret">expand_more</span>
+        <div class="lb-name"><b>${e(g.name)}</b><small>${e(g.firm)}${g.firm&&g.phone?' · ':''}${e(g.phone)}</small></div>
+        <div class="lb-stat"><small>Bills</small><b>${g.bills.length}</b></div>
+        <div class="lb-stat"><small>Total Billed</small><b>${money(g.billed)}</b></div>
+        <div class="lb-stat"><small>Received</small><b class="g">${money(g.received)}</b></div>
+        <div class="lb-stat"><small>Pending</small><b class="${due?'r':'g'}">${money(g.pending)}</b></div>
+      </div>${body}</div>`;
+  },
+  toggle(sk){ if(this._open.has(sk)) this._open.delete(sk); else this._open.add(sk); this.render(); },
+  expandAll(on){ this._open = new Set(on ? this._groupsCache.map(g=>g.sk) : []); this.render(); },
+  _group(sk){ return this._groups().find(g=>g.sk===sk); },
+  statement(sk){ const g = this._group(sk); if(g) Ledger.open(g.id, g.bills, g.cust); },
+  viewBill(id){ const b = this._bills.find(x=>x.id===id); if(!b) return; BillsList._viewing = b; BillsList.view(id); },
+  receive(id){ const b = this._bills.find(x=>x.id===id); if(!b) return; BillsList._viewing = b; BillsList.openReceive(id); }
 };
 
 /* ---------------------------- SALES PIPELINE (internal CRM — never on customer bill printouts) ---------------------------- */
@@ -4518,6 +4989,7 @@ const REQUIRED_INDEXES = [
 
 /* ---------------------------- RESPONSIVE SIDEBAR ---------------------------- */
 const UI = {
+  toggleNavGroup(el){ const g = el.closest('.nav-group'); if(g) g.classList.toggle('open'); },
   toggleSidebar(){
     document.querySelector('.sidebar')?.classList.toggle('open');
     document.getElementById('sidebarOverlay')?.classList.toggle('show');
@@ -4609,6 +5081,7 @@ window.ProductDetail = ProductDetail; window.Profitability = Profitability; wind
 window.SettingsUI = SettingsUI; window.Backup = Backup; window.DemoData = DemoData; window.ModalUI = ModalUI;
 window.GlobalSearch = GlobalSearch; window.Toast = Toast; window.Dashboard = Dashboard; window.Print = Print;
 window.PipelineUI = PipelineUI; window.SalesPerformance = SalesPerformance;
+window.LedgerBalance = LedgerBalance; window.PaymentEdit = PaymentEdit; window.Payments = Payments;
 window.UI = UI; window.Drafts = Drafts;
 window.PurchaseUI = PurchaseUI; window.PurchasesList = PurchasesList; window.SuppliersList = SuppliersList;
 </script>
