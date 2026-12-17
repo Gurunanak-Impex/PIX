@@ -138,13 +138,20 @@ html.sb-cursor-js .sidebar, html.sb-cursor-js .sidebar *{cursor:none !important;
 .lb-mini>div{flex:1;min-width:130px;border:1px solid var(--border);border-radius:9px;padding:8px 11px;}
 .lb-mini small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-mut);font-weight:700;}
 .lb-mini b{font-size:15px;font-variant-numeric:tabular-nums;}
-.lb-total{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;background:var(--orange-light);border:1px solid var(--orange);border-radius:10px;padding:12px 16px;margin:0 0 10px;}
-.lb-total small{font-size:11px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;color:var(--text-mut);}
-.lb-total b{font-size:24px;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums;}
-.lb-total span{font-size:12px;color:var(--text-mut);}
-.lb-total.clear{background:#e1f5ec;border-color:var(--green);}
-.lb-total.clear b{color:var(--green);}
 .lb-sub{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-mut);margin:14px 0 6px;}
+.lb-status{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#fff;}
+.lb-status-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+.lb-status-txt{font-size:12.5px;color:var(--text-mut);}
+.lb-status-pend{margin-left:auto;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;}
+.lb-status-pend small{font-weight:500;font-size:11.5px;color:var(--text-mut);}
+.lb-bar{height:8px;border-radius:6px;background:#e9edf5;overflow:hidden;}
+.lb-bar span{display:block;height:100%;background:var(--green);border-radius:6px;transition:width .3s ease;}
+.lb-add{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:10px;align-items:end;border:1px dashed var(--orange);background:var(--orange-light);border-radius:10px;padding:12px;margin-bottom:6px;}
+.lb-add .form-row{margin:0;}
+.lb-add-note{grid-column:1 / 4;}
+.lb-add-btns{display:flex;gap:8px;justify-content:flex-end;}
+.lb-add-prev{grid-column:1 / -1;line-height:1.5;}
+@media(max-width:800px){.lb-add{grid-template-columns:1fr 1fr;}.lb-add-note{grid-column:1 / -1;}.lb-add-btns{grid-column:1 / -1;}}
 .lb-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
 @media(max-width:800px){
   .lb-head{grid-template-columns:28px 1fr 1fr;}
@@ -845,7 +852,7 @@ tr.age-red td:first-child{box-shadow:inset 4px 0 0 #d9382d;}
       <!-- LEDGER BALANCE (customer-wise billed / received / pending) -->
       <div class="view" id="view-ledgerbalance">
         <div class="page-title">Ledger Balance</div>
-        <div class="page-sub">Customer-wise bills, payments received (cash / online, with dates) and pending balance. Tap a customer to expand.</div>
+        <div class="page-sub">Customer-wise payment status. Tap a customer to expand, see payment history and add a new payment received.</div>
         <div class="grid grid-4" id="lbKPIs"></div>
         <div class="filter-bar mt16">
           <input placeholder="Search customer, firm or phone" id="lbSearch" oninput="LedgerBalance.render()"/>
@@ -3759,12 +3766,6 @@ const LedgerBalance = {
     let body = '';
     if(open){
       const admin = isAdmin();
-      const pendBills = g.bills.filter(b=>(b.balance||0)>0.004);
-      const billRows = pendBills.map(b=>`<tr><td>${e(b.billNumber)}</td><td>${fmtDate(b.date)}</td><td>${e((b.items||[]).map(i=>i.productNameSnapshot).filter(Boolean).slice(0,3).join(', '))}</td>
-          <td class="lb-num">${money(b.grandTotal)}</td><td class="lb-num">${money(b.paidAmount)}</td>
-          <td class="lb-num" style="color:var(--red);font-weight:700;">${money(b.balance)}</td>
-          <td style="white-space:nowrap;"><button class="btn btn-sm" onclick="LedgerBalance.viewBill('${e(b.id)}')">View</button>
-          <button class="btn btn-sm" style="border-color:var(--green);color:var(--green);" onclick="LedgerBalance.receive('${e(b.id)}')">💰 Receive</button></td></tr>`).join('');
       const payRows = g.pays.map(p=>{
         const cash = this._cat(p.mode)==='cash';
         return `<tr><td>${fmtDate(p.date)}</td><td>${e(p.billNo)}</td>
@@ -3785,11 +3786,9 @@ const LedgerBalance = {
           <div><small>Total Received</small><b>${money(g.received)}</b></div>
           <div style="${due?'border-color:var(--orange);background:var(--orange-light);':''}"><small>Pending</small><b style="${due?'color:var(--red);':'color:var(--green);'}">${money(g.pending)}</b></div>
         </div>
-        ${due ? `<div class="lb-total"><small>Total Pending</small><b>${money(g.pending)}</b><span>across ${pendBills.length} unpaid bill${pendBills.length===1?'':'s'}</span></div>
-        <div class="table-wrap"><table><thead><tr><th>Bill No.</th><th>Date</th><th>Items</th><th class="lb-num">Bill Total</th><th class="lb-num">Received</th><th class="lb-num">Pending</th><th></th></tr></thead><tbody>${billRows}</tbody>
-          <tfoot><tr><td colspan="5" style="font-weight:800;">Total pending</td><td class="lb-num" style="font-weight:800;color:var(--red);">${money(g.pending)}</td><td></td></tr></tfoot></table></div>`
-        : `<div class="lb-total clear"><small>Total Pending</small><b>${money(0)}</b><span>✓ All bills are fully paid</span></div>`}
-        <div class="lb-sub">Payments received (cash / online)</div>
+        ${this._statusHTML(g)}
+        ${this._addPayHTML(g)}
+        <div class="lb-sub">Payment history (cash / online)</div>
         <div class="table-wrap"><table><thead><tr><th>Date</th><th>Bill</th><th>Mode</th><th class="lb-num">Amount</th><th>Note</th><th>By</th>${admin?'<th>Edit</th>':''}</tr></thead>
           <tbody>${payRows || `<tr><td colspan="${admin?7:6}" class="text-mut" style="text-align:center;padding:14px;">No payments received yet.</td></tr>`}</tbody></table></div>
       </div>`;
@@ -3803,6 +3802,90 @@ const LedgerBalance = {
         <div class="lb-stat"><small>Received</small><b class="g">${money(g.received)}</b></div>
         <div class="lb-stat"><small>Pending</small><b class="${due?'r':'g'}">${money(g.pending)}</b></div>
       </div>${body}</div>`;
+  },
+  _unpaid(g){ return g.bills.filter(b=>(b.balance||0)>0.004).slice().sort((a,b)=>dateFromTS(a.date)-dateFromTS(b.date)); },
+  _statusHTML(g){
+    const due = g.pending>0.004;
+    const pct = g.billed>0 ? Math.min(100, Math.max(0, g.received/g.billed*100)) : 0;
+    const n = this._unpaid(g).length;
+    const st = !due ? ['PAID','badge-green'] : (g.received>0.004 ? ['PART PAID','badge-amber'] : ['UNPAID','badge-red']);
+    return `<div class="lb-status">
+      <div class="lb-status-top"><span class="badge ${st[1]}">${st[0]}</span>
+        <span class="lb-status-txt">${money(g.received)} received of ${money(g.billed)} billed · <b>${pct.toFixed(0)}%</b></span>
+        <span class="lb-status-pend" style="color:${due?'var(--red)':'var(--green)'};">${due ? `Pending ${money(g.pending)} <small>across ${n} unpaid bill${n===1?'':'s'}</small>` : 'Nothing pending ✓'}</span></div>
+      <div class="lb-bar"><span style="width:${pct}%;"></span></div></div>`;
+  },
+  _addPayHTML(g){
+    if(g.pending<=0.004) return '';
+    const e = v=>BillsList._esc(v), k = e(g.sk);
+    const t = new Date(); t.setMinutes(t.getMinutes()-t.getTimezoneOffset()); const today = t.toISOString().slice(0,10);
+    const opts = this._unpaid(g).map(b=>`<option value="${e(b.id)}">${e(b.billNumber)} · due ${money(b.balance)}</option>`).join('');
+    return `<div class="lb-sub">Add payment received</div>
+      <div class="lb-add" onclick="event.stopPropagation()">
+        <div class="form-row"><label>Amount (₹)</label><input type="number" min="0" step="0.01" id="lbAmt_${k}" placeholder="0.00" oninput="LedgerBalance.preview('${k}')"/></div>
+        <div class="form-row"><label>Date</label><input type="date" id="lbDate_${k}" value="${today}" max="${today}"/></div>
+        <div class="form-row"><label>Mode</label><select id="lbMode_${k}"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option>Card</option><option>Other</option></select></div>
+        <div class="form-row"><label>Apply to</label><select id="lbBill_${k}" onchange="LedgerBalance.preview('${k}')"><option value="">Oldest bills first (auto)</option>${opts}</select></div>
+        <div class="form-row lb-add-note"><label>Note (optional)</label><input id="lbNote_${k}" placeholder="e.g. cheque no., UPI ref"/></div>
+        <div class="lb-add-btns"><button class="btn btn-sm" onclick="LedgerBalance.fillAll('${k}')">Full pending</button>
+          <button class="btn btn-sm btn-primary" id="lbSave_${k}" onclick="LedgerBalance.addPayment('${k}')">💰 Save Payment</button></div>
+        <div class="lb-add-prev small" id="lbPrev_${k}"><span class="text-mut">Enter the amount received.</span></div>
+      </div>`;
+  },
+  _alloc(g, amount, billId){
+    const list = billId ? this._unpaid(g).filter(b=>b.id===billId) : this._unpaid(g);
+    const cap = round2(list.reduce((s,b)=>s+(b.balance||0),0));
+    let left = round2(amount); const out = [];
+    for(const b of list){ if(left<=0.004) break; const a = round2(Math.min(left, b.balance||0)); if(a>0){ out.push({bill:b, amount:a}); left = round2(left-a); } }
+    return { out, cap, over: left>0.004 };
+  },
+  fillAll(sk){
+    const g = this._group(sk); if(!g) return;
+    const bid = document.getElementById('lbBill_'+sk).value;
+    const al = this._alloc(g, 1e12, bid);
+    document.getElementById('lbAmt_'+sk).value = al.cap; this.preview(sk);
+  },
+  preview(sk){
+    const g = this._group(sk); const el = document.getElementById('lbPrev_'+sk); if(!g||!el) return;
+    const amt = round2(Number(document.getElementById('lbAmt_'+sk).value)||0);
+    const bid = document.getElementById('lbBill_'+sk).value;
+    if(amt<=0){ el.innerHTML = '<span class="text-mut">Enter the amount received.</span>'; return; }
+    const al = this._alloc(g, amt, bid);
+    if(al.over){ el.innerHTML = `<span style="color:var(--red);">Amount exceeds pending (${money(al.cap)}).</span>`; return; }
+    const after = round2(g.pending-amt);
+    el.innerHTML = al.out.map(x=>`${BillsList._esc(x.bill.billNumber)}: <b>${money(x.amount)}</b>`).join(' · ') + `<br>Pending after this payment: <b>${after<=0.004?'₹0.00 — fully paid ✓':money(after)}</b>`;
+  },
+  _saving: false,
+  async addPayment(sk){
+    if(this._saving) return;
+    const g = this._group(sk); if(!g) return;
+    const amount = round2(Number(document.getElementById('lbAmt_'+sk).value)||0);
+    const mode = document.getElementById('lbMode_'+sk).value;
+    const note = document.getElementById('lbNote_'+sk).value.trim();
+    const dStr = document.getElementById('lbDate_'+sk).value;
+    const bid = document.getElementById('lbBill_'+sk).value;
+    if(!(amount>0)){ Toast.show('Enter an amount greater than 0','err'); return; }
+    const al = this._alloc(g, amount, bid);
+    if(al.over){ Toast.show('Amount exceeds pending ('+money(al.cap)+')','err'); return; }
+    let date = dStr ? new Date(dStr+'T12:00:00') : new Date();
+    if(dStr === new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)) date = new Date();
+    this._saving = true;
+    const btn = document.getElementById('lbSave_'+sk); if(btn){ btn.disabled = true; btn.textContent = 'Saving...'; }
+    let done = 0, last = null;
+    try{
+      for(const x of al.out){
+        const out = await BillsDAL.receivePayment(x.bill.id, {amount:x.amount, mode, note, date});
+        const upd = {paidAmount: out.paidAmount, balance: out.balance, paymentHistory: out.paymentHistory};
+        Payments.syncLocal(x.bill.id, upd); last = {id:x.bill.id, upd}; done++;
+      }
+      Toast.show(`${money(amount)} received from ${g.name}`,'ok');
+    }catch(err){
+      const denied = /permission|insufficient/i.test(err.message||'');
+      Toast.show(denied ? 'Permission denied — update Firestore rules (Settings → Security Rules)' : ('Could not save payment: '+err.message) + (done?` (${done} of ${al.out.length} bill entries saved)`:''), 'err');
+    }finally{
+      this._saving = false;
+      if(last) Payments.sync(last.id, last.upd); else this.render();
+    }
   },
   toggle(sk){ if(this._open.has(sk)) this._open.delete(sk); else this._open.add(sk); this.render(); },
   expandAll(on){ this._open = new Set(on ? this._groupsCache.map(g=>g.sk) : []); this.render(); },
