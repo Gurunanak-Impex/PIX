@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>PI — Business Manager</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script>
+/* Chart.js fallbacks: if cdnjs is blocked/slow, try jsDelivr; if both fail, install a harmless stub so pages still open (charts just stay empty). */
+if(typeof window.Chart === 'undefined'){ document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"><\/script>'); }
+</script>
+<script>
+if(typeof window.Chart === 'undefined'){
+  window.__chartMissing = true;
+  window.Chart = function(){ this.destroy=function(){}; this.update=function(){}; this.resize=function(){}; };
+  window.Chart.register = function(){}; window.Chart.defaults = {}; window.Chart.getChart = function(){ return null; };
+  window.addEventListener('load', function(){ try{ console.warn('Chart.js could not be loaded (cdnjs and jsDelivr blocked). Charts are disabled; check internet / ad-blocker.'); }catch(e){} });
+}
+</script>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
@@ -73,11 +85,26 @@ a{color:inherit;text-decoration:none;}
   background-size:0px 0px;
   transition:background-color .18s ease, background-size .35s ease, color .15s ease;
 }
-.nav-item:hover{background-color:var(--navy-2);color:#fff;background-size:260px 260px;cursor:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMCIgaGVpZ2h0PSIzMCIgdmlld0JveD0iMCAwIDMwIDMwIj4KPGRlZnM+CjxyYWRpYWxHcmFkaWVudCBpZD0iZyIgY3g9IjM1JSIgY3k9IjM1JSIgcj0iNjUlIj4KPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2ZmZjNkNiIgc3RvcC1vcGFjaXR5PSIxIi8+CjxzdG9wIG9mZnNldD0iNDUlIiBzdG9wLWNvbG9yPSIjZmQ2NTFlIiBzdG9wLW9wYWNpdHk9IjAuNjUiLz4KPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjZmQ2NTFlIiBzdG9wLW9wYWNpdHk9IjAiLz4KPC9yYWRpYWxHcmFkaWVudD4KPC9kZWZzPgo8Y2lyY2xlIGN4PSIxMCIgY3k9IjEwIiByPSIxMCIgZmlsbD0idXJsKCNnKSIvPgo8cmVjdCB4PSIxMi41IiB5PSIxMyIgd2lkdGg9IjcuNSIgaGVpZ2h0PSIxNSIgcng9IjMiIHRyYW5zZm9ybT0icm90YXRlKDQwIDE2LjI1IDIwLjUpIiBmaWxsPSIjMGQxYjMzIiBzdHJva2U9IiMwYTE1MjYiIHN0cm9rZS13aWR0aD0iMC41Ii8+CjxyZWN0IHg9IjEyLjUiIHk9IjEzIiB3aWR0aD0iNy41IiBoZWlnaHQ9IjYiIHJ4PSIyIiB0cmFuc2Zvcm09InJvdGF0ZSg0MCAxNi4yNSAxNikiIGZpbGw9IiNmZDY1MWUiLz4KPGNpcmNsZSBjeD0iMTAiIGN5PSIxMCIgcj0iMy4yIiBmaWxsPSIjZmZmYWYwIi8+CjxjaXJjbGUgY3g9IjEwIiBjeT0iMTAiIHI9IjMuMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmQ2NTFlIiBzdHJva2Utd2lkdGg9IjAuOCIvPgo8L3N2Zz4=') 10 10, pointer;}
+.nav-item:hover{background-color:var(--navy-2);color:#fff;background-size:260px 260px;cursor:pointer;}
 .nav-item:hover .nav-icon{text-shadow:0 0 10px rgba(253,101,30,.85);}
 .nav-item.active{background-color:var(--orange);background-image:none;color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(253,101,30,.3);}
 .nav-item.active:hover{background-color:var(--orange);}
 
+
+/* ---------- SIDEBAR CUSTOM CURSOR (glowing dot + trailing ring) ---------- */
+html.sb-cursor-js .sidebar, html.sb-cursor-js .sidebar *{cursor:none !important;}
+.sb-cur-dot,.sb-cur-ring,.sb-cur-ripple{position:fixed;left:0;top:0;pointer-events:none;z-index:99999;}
+.sb-cur-dot,.sb-cur-ring{opacity:0;will-change:transform;}
+.sb-cur-dot{width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fd651e;box-shadow:0 0 10px 2px rgba(253,101,30,.75);transition:opacity .15s,width .2s,height .2s,margin .2s,background .2s,box-shadow .2s;}
+.sb-cur-ring{width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1.5px solid rgba(253,101,30,.75);background:radial-gradient(circle,rgba(253,101,30,.14),rgba(253,101,30,0) 70%);transition:opacity .15s,width .25s cubic-bezier(.2,.8,.2,1),height .25s cubic-bezier(.2,.8,.2,1),margin .25s cubic-bezier(.2,.8,.2,1),border-color .2s,background .2s;}
+.sb-cur-on .sb-cur-dot,.sb-cur-on .sb-cur-ring{opacity:1;}
+.sb-cur-hover .sb-cur-ring{width:54px;height:54px;margin:-27px 0 0 -27px;border-color:#fd651e;background:rgba(253,101,30,.16);}
+.sb-cur-hover .sb-cur-dot{width:5px;height:5px;margin:-2.5px 0 0 -2.5px;}
+.sb-cur-active .sb-cur-ring{border-color:#fff;background:rgba(255,255,255,.2);}
+.sb-cur-active .sb-cur-dot{background:#fff;box-shadow:0 0 8px 2px rgba(255,255,255,.8);}
+.sb-cur-down .sb-cur-ring{width:28px;height:28px;margin:-14px 0 0 -14px;}
+.sb-cur-ripple{width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid #fd651e;animation:sbRipple .55s ease-out forwards;}
+@keyframes sbRipple{from{transform:scale(.4);opacity:.9;}to{transform:scale(3.2);opacity:0;}}
 /* ---------- SIDEBAR "HISTORY" DROPDOWN GROUP ---------- */
 .nav-group{margin-bottom:2px;}
 .nav-group-head{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#7f95ad;cursor:pointer;user-select:none;margin-top:6px;transition:background-color .15s,color .15s;}
@@ -3321,7 +3348,7 @@ const CustomerDetail = {
     }
     try{
     const monthKeys = Object.keys(byMonth).sort();
-    if(typeof Chart === 'undefined') throw new Error('Chart.js library did not load (check internet / ad-blocker for cdnjs.cloudflare.com)');
+    if(typeof Chart === 'undefined' || window.__chartMissing) throw new Error('Charts unavailable — Chart.js could not load (check internet / ad-blocker for cdnjs.cloudflare.com)');
     if(CustomerDetail._c1) CustomerDetail._c1.destroy();
     CustomerDetail._c1 = new Chart(document.getElementById('cdSpendChart'), {type:'bar', data:{labels:monthKeys, datasets:[{label:'Spend', data:monthKeys.map(k=>byMonth[k]), backgroundColor:'#f26522'}]}, options:{responsive:true,maintainAspectRatio:false}});
     const prodKeys = Object.keys(byProduct).sort((a,b)=>byProduct[b]-byProduct[a]).slice(0,6);
@@ -5067,6 +5094,50 @@ async function initApp(){
 }
 initApp();
 
+
+/* Sidebar custom cursor: glowing dot that follows instantly + ring that trails, grows on items, ripples on click.
+   Only on mouse/trackpad devices; touch screens and the rest of the app keep the normal cursor. */
+(function(){
+  if(!window.matchMedia || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+  const root = document.documentElement;
+  const dot = document.createElement('div'); dot.className = 'sb-cur-dot';
+  const ring = document.createElement('div'); ring.className = 'sb-cur-ring';
+  document.body.append(ring, dot);
+  root.classList.add('sb-cursor-js');
+  const HOT = '.nav-item,.nav-group-head,.sidebar-toggle,.sidebar-close,.sidebar-foot .btn,.logo-badge,.sidebar button';
+  const CLS = ['sb-cur-on','sb-cur-hover','sb-cur-active','sb-cur-down'];
+  let mx=0,my=0,rx=0,ry=0,inside=false,raf=null;
+  function loop(){
+    rx += (mx-rx)*0.2; ry += (my-ry)*0.2;
+    ring.style.transform = `translate3d(${rx}px,${ry}px,0)`;
+    raf = (inside || Math.abs(mx-rx)>0.1 || Math.abs(my-ry)>0.1) ? requestAnimationFrame(loop) : null;
+  }
+  function leave(){ inside = false; CLS.forEach(c=>root.classList.remove(c)); }
+  document.addEventListener('mousemove', e=>{
+    const t = e.target;
+    const sb = t && t.closest ? t.closest('.sidebar') : null;
+    if(!sb){ if(inside) leave(); return; }
+    mx = e.clientX; my = e.clientY;
+    dot.style.transform = `translate3d(${mx}px,${my}px,0)`;
+    if(!inside){ inside = true; rx = mx; ry = my; root.classList.add('sb-cur-on'); }
+    const hot = t.closest(HOT);
+    root.classList.toggle('sb-cur-hover', !!hot);
+    root.classList.toggle('sb-cur-active', !!(hot && hot.classList.contains('active')));
+    if(!raf) raf = requestAnimationFrame(loop);
+  }, {passive:true});
+  document.documentElement.addEventListener('mouseleave', leave);
+  document.addEventListener('mousedown', e=>{
+    if(!inside) return;
+    root.classList.add('sb-cur-down');
+    const r = document.createElement('div'); r.className = 'sb-cur-ripple';
+    r.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`;
+    const wrap = document.createElement('div'); wrap.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;pointer-events:none;z-index:99999;`;
+    r.style.left = '0'; r.style.top = '0'; r.style.transform = '';
+    wrap.appendChild(r); document.body.appendChild(wrap);
+    setTimeout(()=>wrap.remove(), 600);
+  });
+  document.addEventListener('mouseup', ()=>root.classList.remove('sb-cur-down'));
+})();
 /* Expose to inline onclick handlers */
 window.addEventListener('unhandledrejection', ev=>{
   const msg = (ev.reason && (ev.reason.message||ev.reason)) || 'Unknown error';
