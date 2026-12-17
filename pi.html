@@ -138,6 +138,12 @@ html.sb-cursor-js .sidebar, html.sb-cursor-js .sidebar *{cursor:none !important;
 .lb-mini>div{flex:1;min-width:130px;border:1px solid var(--border);border-radius:9px;padding:8px 11px;}
 .lb-mini small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-mut);font-weight:700;}
 .lb-mini b{font-size:15px;font-variant-numeric:tabular-nums;}
+.lb-total{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;background:var(--orange-light);border:1px solid var(--orange);border-radius:10px;padding:12px 16px;margin:0 0 10px;}
+.lb-total small{font-size:11px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;color:var(--text-mut);}
+.lb-total b{font-size:24px;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums;}
+.lb-total span{font-size:12px;color:var(--text-mut);}
+.lb-total.clear{background:#e1f5ec;border-color:var(--green);}
+.lb-total.clear b{color:var(--green);}
 .lb-sub{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-mut);margin:14px 0 6px;}
 .lb-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
 @media(max-width:800px){
@@ -3753,14 +3759,12 @@ const LedgerBalance = {
     let body = '';
     if(open){
       const admin = isAdmin();
-      const billRows = g.bills.map(b=>{
-        const owing = (b.balance||0)>0.004;
-        return `<tr><td>${e(b.billNumber)}</td><td>${fmtDate(b.date)}</td><td>${e((b.items||[]).map(i=>i.productNameSnapshot).filter(Boolean).slice(0,3).join(', '))}</td>
+      const pendBills = g.bills.filter(b=>(b.balance||0)>0.004);
+      const billRows = pendBills.map(b=>`<tr><td>${e(b.billNumber)}</td><td>${fmtDate(b.date)}</td><td>${e((b.items||[]).map(i=>i.productNameSnapshot).filter(Boolean).slice(0,3).join(', '))}</td>
           <td class="lb-num">${money(b.grandTotal)}</td><td class="lb-num">${money(b.paidAmount)}</td>
-          <td class="lb-num"${owing?' style="color:var(--red);font-weight:700;"':''}>${money(b.balance)}</td>
+          <td class="lb-num" style="color:var(--red);font-weight:700;">${money(b.balance)}</td>
           <td style="white-space:nowrap;"><button class="btn btn-sm" onclick="LedgerBalance.viewBill('${e(b.id)}')">View</button>
-          ${owing ? `<button class="btn btn-sm" style="border-color:var(--green);color:var(--green);" onclick="LedgerBalance.receive('${e(b.id)}')">💰 Receive</button>` : '<span class="badge badge-green">PAID</span>'}</td></tr>`;
-      }).join('');
+          <button class="btn btn-sm" style="border-color:var(--green);color:var(--green);" onclick="LedgerBalance.receive('${e(b.id)}')">💰 Receive</button></td></tr>`).join('');
       const payRows = g.pays.map(p=>{
         const cash = this._cat(p.mode)==='cash';
         return `<tr><td>${fmtDate(p.date)}</td><td>${e(p.billNo)}</td>
@@ -3781,8 +3785,10 @@ const LedgerBalance = {
           <div><small>Total Received</small><b>${money(g.received)}</b></div>
           <div style="${due?'border-color:var(--orange);background:var(--orange-light);':''}"><small>Pending</small><b style="${due?'color:var(--red);':'color:var(--green);'}">${money(g.pending)}</b></div>
         </div>
-        <div class="lb-sub">Bills — total vs received vs pending</div>
-        <div class="table-wrap"><table><thead><tr><th>Bill No.</th><th>Date</th><th>Items</th><th class="lb-num">Total</th><th class="lb-num">Received</th><th class="lb-num">Pending</th><th></th></tr></thead><tbody>${billRows}</tbody></table></div>
+        ${due ? `<div class="lb-total"><small>Total Pending</small><b>${money(g.pending)}</b><span>across ${pendBills.length} unpaid bill${pendBills.length===1?'':'s'}</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Bill No.</th><th>Date</th><th>Items</th><th class="lb-num">Bill Total</th><th class="lb-num">Received</th><th class="lb-num">Pending</th><th></th></tr></thead><tbody>${billRows}</tbody>
+          <tfoot><tr><td colspan="5" style="font-weight:800;">Total pending</td><td class="lb-num" style="font-weight:800;color:var(--red);">${money(g.pending)}</td><td></td></tr></tfoot></table></div>`
+        : `<div class="lb-total clear"><small>Total Pending</small><b>${money(0)}</b><span>✓ All bills are fully paid</span></div>`}
         <div class="lb-sub">Payments received (cash / online)</div>
         <div class="table-wrap"><table><thead><tr><th>Date</th><th>Bill</th><th>Mode</th><th class="lb-num">Amount</th><th>Note</th><th>By</th>${admin?'<th>Edit</th>':''}</tr></thead>
           <tbody>${payRows || `<tr><td colspan="${admin?7:6}" class="text-mut" style="text-align:center;padding:14px;">No payments received yet.</td></tr>`}</tbody></table></div>
