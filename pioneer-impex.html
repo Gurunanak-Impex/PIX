@@ -946,6 +946,18 @@
       }
     }
   </style>
+<style>
+  #brand, #model {
+    appearance: none; -webkit-appearance: none; flex: 1 1 220px; max-width: 300px; min-height: 48px;
+    padding: 12px 44px 12px 18px; font: 600 15px Archivo, sans-serif; color: #111; cursor: pointer;
+    border: 1.5px solid #d4d4d4; border-radius: 12px; box-shadow: 0 2px 8px #0000000f;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 18px center;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  #brand:hover, #model:not(:disabled):hover { border-color: #111; box-shadow: 0 6px 18px #0000001f; }
+  #brand:focus-visible, #model:focus-visible { outline: 3px solid #ff7a00; outline-offset: 2px; }
+  #model:disabled { opacity: .5; cursor: not-allowed; }
+</style>
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
@@ -1119,9 +1131,9 @@
       <section class="light page">
         <h2>All products</h2><input id="find" type="search" placeholder="Search by part or bike model" aria-label="Search products">
         <div class="tabs"><button type="button" class="on" data-t="photos">With photos</button><button type="button" data-t="all">Complete parts list</button></div>
-        <div id="pane-photos">
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><select id="brand" aria-label="Bike maker"><option value="">All makers</option></select><select id="model" aria-label="Bike model"><option value="">All models</option></select></div><p>Matched from part names. Please confirm variant and year with us.</p>
-<div class="chips" id="chips"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><select id="brand" aria-label="Bike maker"><option value="">All makers</option></select><select id="model" aria-label="Bike model"><option value="">All models</option></select></div><p>Matched from part names. Please confirm variant and year with us.</p>
+<div id="pane-photos">
+          <div class="chips" id="chips"></div>
           <div id="photos"></div>
         </div>
         <div id="pane-all" hidden>
@@ -1767,9 +1779,11 @@
       },
       opts = (box, label, list) => box.replaceChildren(new Option(label, ''), ...list.map(x => new Option(x)));
     opts($('brand'), 'All makers', Object.keys(B));
-    opts($('model'), 'All models', []);
+    opts($('model'), 'Choose a maker first', []);
+    $('model').disabled = true;
     $('brand').onchange = () => {
-      opts($('model'), 'All models', $('brand').value ? B[$('brand').value].split(',') : []);
+      opts($('model'), $('brand').value ? 'All models' : 'Choose a maker first', $('brand').value ? B[$('brand').value].split(',') : []);
+      $('model').disabled = !$('brand').value;
       photos(); list()
     };
     $('model').onchange = () => { photos(); list() };
