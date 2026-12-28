@@ -954,7 +954,7 @@
     <div id="v-home" class="view">
       <div class="hero"><canvas class="road" id="road" aria-hidden="true"></canvas>
         <p class="eyebrow fade">Pioneer Impex · Ludhiana · Delhi</p>
-        <h1><span><i>Built for every</i></span><span><i>road ahead</i></span></h1>
+        <h1><span><i>Your partner for</i></span><span><i>two-wheeler parts</i></span></h1>
         <div class="rule"></div>
         <p class="fade" id="hello">Parts for motorcycles and scooters, made in Ludhiana.</p>
         <div class="fade"><a class="btn" href="#products">View all products</a><a class="btn ghost" href="#contact">Request a quote</a></div>
@@ -1098,6 +1098,10 @@
         </ol>
       </section>
       <section>
+        <h2 class="rv">Why Pioneer Impex</h2>
+        <ul class="rv"><li>Motorcycle and scooter parts made in Ludhiana.</li><li>Offices in Ludhiana and Delhi.</li><li>Set any quantity per part and send one order for the whole list.</li><li>Part not listed? Add it to your cart by name and we will check.</li></ul>
+      </section>
+      <section>
         <h2 class="rv">Where to find us</h2>
         <div class="places rv">
           <div>
@@ -1116,7 +1120,8 @@
         <h2>All products</h2><input id="find" type="search" placeholder="Search by part or bike model" aria-label="Search products">
         <div class="tabs"><button type="button" class="on" data-t="photos">With photos</button><button type="button" data-t="all">Complete parts list</button></div>
         <div id="pane-photos">
-          <div class="chips" id="chips"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><select id="brand" aria-label="Bike maker"><option value="">All makers</option></select><select id="model" aria-label="Bike model"><option value="">All models</option></select></div><p>Matched from part names. Please confirm variant and year with us.</p>
+<div class="chips" id="chips"></div>
           <div id="photos"></div>
         </div>
         <div id="pane-all" hidden>
@@ -1130,7 +1135,7 @@
         <p>Set the quantity for each part, add your details and place the order.</p>
         <ul id="items"></ul>
         <form id="own"><input id="ownname" placeholder="Part not listed? Type its name" aria-label="Part not listed" required><button class="add">Add to cart</button></form>
-        <a class="btn" href="#products">Add more products</a> <button type="button" class="link" id="clear">Empty cart</button>
+        <a class="btn" href="#products">Add more products</a> <button type="button" class="link" id="clear">Empty cart</button> <button type="button" class="link" id="dl">Download list for quotation</button>
         <form id="o" action="https://formsubmit.co/pioneerautomotive1313@gmail.com" method="POST">
           <h3>Order details</h3><input type="hidden" name="_subject" value="New order from the website"><input type="hidden" name="_cc" value="mandeepsingh.bhatia4@gmail.com"><input type="hidden" name="_template" value="table"><input name="_honey" style="display:none" tabindex="-1"><input name="name" placeholder="Your name or firm" aria-label="Name or firm" autocomplete="name" required><input name="phone" type="tel" placeholder="Your phone number" aria-label="Phone" autocomplete="tel" required><input name="email" type="email" placeholder="Your email (optional)" aria-label="Email" autocomplete="email"><textarea name="address" rows="3" placeholder="Delivery address" aria-label="Delivery address" required></textarea><textarea name="notes" rows="2" placeholder="Notes (optional)" aria-label="Notes"></textarea><button class="btn">Place order</button>
         </form>
@@ -1754,9 +1759,24 @@
     const words = () => $('find').value.toLowerCase().split(/\s+/).filter(Boolean),
       none = 'No match. Try a bike model such as Activa.';
 
+    const B = {Honda: 'Activa,Aviator,Dio,Shine,Unicorn,Twister,Stunner,Dazzler,Eterno,Dream Yuga', Hero: 'Splendor,Passion,Glamour,Maestro,Pleasure,Duet,Karizma,CBZ,CD-DLX', Bajaj: 'Pulsar,Platina,CT 100,Discover,XCD,Caliber', TVS: 'Jupiter,Wego,Scooty,Star City,Victor', Suzuki: 'Access', Yamaha: 'FZ', 'Royal Enfield': 'Bullet'},
+      rx = m => new RegExp('\\b(' + (m == 'CT 100' ? 'CT[ -]*100' : m == 'Discover' ? 'Discover|Dis[ -]*100' : m == 'Bullet' ? 'Bullet|RE' : m) + ')\\b', 'i'),
+      fits = n => {
+        const m = $('model').value, b = $('brand').value;
+        return m ? rx(m).test(n) : !b || B[b].split(',').some(x => rx(x).test(n))
+      },
+      opts = (box, label, list) => box.replaceChildren(new Option(label, ''), ...list.map(x => new Option(x)));
+    opts($('brand'), 'All makers', Object.keys(B));
+    opts($('model'), 'All models', []);
+    $('brand').onchange = () => {
+      opts($('model'), 'All models', $('brand').value ? B[$('brand').value].split(',') : []);
+      photos(); list()
+    };
+    $('model').onchange = () => { photos(); list() };
+
     function photos() {
       const w = words(),
-        r = C.filter(c => c[0] && c[0].toLowerCase().includes(cat) && w.every(q => (c[0] + ' ' + c[1]).toLowerCase().includes(q)));
+        r = C.filter(c => c[0] && fits(c[0]) && c[0].toLowerCase().includes(cat) && w.every(q => (c[0] + ' ' + c[1]).toLowerCase().includes(q)));
       $('photos').replaceChildren(...r.map(c => {
         const f = el('figure'),
           m = el('img', {
@@ -1767,7 +1787,7 @@
           });
         f.append(m, el('figcaption', {
           textContent: c[0]
-        }), control(c[0]));
+        }), el('small', {textContent: 'Part No. ' + c[1]}), control(c[0]));
         return f
       }));
       if (!r.length) $('photos').textContent = none
@@ -1777,7 +1797,7 @@
       const w = words();
       $('all').replaceChildren();
       for (const [k, v] of Object.entries(G)) {
-        const m = v.filter(n => w.every(q => n.toLowerCase().includes(q)));
+        const m = v.filter(n => fits(n) && w.every(q => n.toLowerCase().includes(q)));
         if (!m.length) continue;
         const d = el('details'),
           u = el('ul'),
@@ -3035,11 +3055,8 @@
         const q = await getDocs(query(collection(db, 'orders'), where('uid', '==', user.uid)));
         const list = q.docs.map(d => d.data()).sort((a, b) => (b.created?.seconds || 0) - (a.created?.seconds || 0));
         box.textContent = list.length ? '' : 'No orders yet.';
-        for (const o of list) {
-          const p = document.createElement('p');
-          p.textContent = (o.created ? o.created.toDate().toLocaleDateString('en-IN') + ': ' : '') + o.items.map(i => i.name + ' × ' + i.qty).join(', ');
-          box.append(p)
-        }
+        for(const o of list){const p=document.createElement('p'),again=document.createElement('button');p.textContent=(o.created?o.created.toDate().toLocaleDateString('en-IN')+' ':'')+'['+(o.status||'Submitted')+'] '+o.items.map(i=>i.name+' × '+i.qty).join(', ');
+again.type='button';again.textContent='Order again';again.onclick=()=>{for(const i of o.items)setQty(i.name,i.qty);el('auth').close();location.hash='cart'};box.append(p,again)}
       } catch (e) {
         box.textContent = 'Orders could not be loaded.'
       }
@@ -3084,5 +3101,17 @@
       }).catch(fail)
     }, true);
   </script>
+<script>
+document.getElementById('dl').onclick = () => {
+  const rows = Object.entries(cart);
+  if (!rows.length) return toast('Your cart is empty');
+  const q = v => '"' + String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+  const csv = [['Part', 'Quantity'], ...rows].map(r => r.map(q).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type: 'text/csv'}));
+  a.download = 'pioneer-impex-quotation-request.csv';
+  a.click();
+};
+</script>
 </body>
 </html>
