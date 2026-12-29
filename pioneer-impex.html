@@ -2054,7 +2054,13 @@
       const d = new FormData(f);
       d.append('order', items.map(([k, n], i) => (i + 1) + '. ' + label(k) + ' - Qty ' + n + ' - Rate ' + price(k) + (amount(k, n) === null ? '' : ' - Amount ' + rs(amount(k, n)))).join('\n') + '\n' + totalText());
       d.append('total_quantity', items.reduce((a, [, n]) => a + n, 0));
-      if (await send(f, 'pioneerautomotive1313@gmail.com', d, 'ordered', 'Order sent. We will get back to you to confirm it.', 'Your order was not sent. Your cart is saved. Please try again or call +91 97813-06796.')) {
+      /* the order counts as received if either the database or the email gets it */
+      const saved = Promise.race([window.orderSaved || false, new Promise(r => setTimeout(r, 10000, false))]);
+      window.orderSaved = null;
+      const mailed = await send(f, 'pioneerautomotive1313@gmail.com', d, 'ordered', 'Order sent. We will get back to you to confirm it.', 'Your order was not sent. Your cart is saved. Please try again or call +91 97813-06796.');
+      const stored = await saved;
+      if (stored && !mailed) $('ordered').textContent = 'Order received. We will get back to you to confirm it.';
+      if (mailed || stored) {
         f.reset();
         const m = $('ordered').textContent;
         cart = {};
@@ -3469,7 +3475,7 @@ again.type='button';again.textContent='Order again';again.onclick=()=>{for(const
       if (!items.length) return;
       const d = Object.fromEntries(new FormData(e.target)), {sum, open} = estimate();
       if (d._honey) return;
-      addDoc(collection(db, 'orders'), {
+      window.orderSaved = addDoc(collection(db, 'orders'), {
         uid: user ? user.uid : null,
         email: user ? user.email : d.email || '',
         name: d.name || '',
@@ -3480,7 +3486,7 @@ again.type='button';again.textContent='Order again';again.onclick=()=>{for(const
         total: sum,
         unpriced: open,
         created: serverTimestamp()
-      }).catch(e => console.warn('Order copy was not saved', e.code))
+      }).then(() => true, e => (console.warn('Order was not saved', e.code), false))
     }, true);
 
   </script>
