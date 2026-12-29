@@ -3043,6 +3043,7 @@
     <div id="ain" hidden>
       <h3>Your account</h3>
       <p id="who"></p>
+      <button type="button" id="vfy" class="main" hidden>Verify email for dashboard</button>
       <h4>My orders</h4>
       <div id="mine"></div><button type="button" id="lo">Log out</button>
     </div>
@@ -3071,6 +3072,7 @@
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword,
       sendPasswordResetEmail,
+      sendEmailVerification,
       onAuthStateChanged,
       signOut
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -3155,6 +3157,25 @@
     };
     el('rs').onclick = () => {
       if (el('em').reportValidity()) sendPasswordResetEmail(auth, el('em').value).then(() => say('If that account exists, a reset email is on its way.')).catch(fail)
+    };
+    el('vfy').onclick = async () => {
+      try {
+        await user.reload();
+        if (user.emailVerified) {
+          await user.getIdToken(true);
+          el('vfy').hidden = true;
+          say('');
+          el('acct').textContent = 'Dashboard';
+          unwatch();
+          watch();
+          openDashboard()
+        } else {
+          await sendEmailVerification(user);
+          say('Verification email sent (check spam too). Open the link in it, then press this button again.')
+        }
+      } catch (e) {
+        fail(e)
+      }
     };
     el('lo').onclick = async () => {
       await signOut(auth);
@@ -3292,6 +3313,7 @@ again.type='button';again.textContent='Order again';again.onclick=()=>{for(const
       user = u;
       ready = false;
       el('aout').hidden = !!u;
+      el('vfy').hidden = true;
       el('ain').hidden = !u;
       el('acct').textContent = u ? (isAdmin(u) ? 'Dashboard' : 'Account') : 'Login';
       unwatch();
@@ -3299,11 +3321,13 @@ again.type='button';again.textContent='Order again';again.onclick=()=>{for(const
       if (isAdmin(u)) {
         watch();
         openDashboard()
-      } else if ((u.email || '').toLowerCase() === ADMIN) {
-        say('For the admin dashboard, log out and use Continue with Google.')
       }
       el('who').textContent = u.email;
       say('');
+      if (!isAdmin(u) && (u.email || '').toLowerCase() === ADMIN) {
+        el('vfy').hidden = false;
+        say('To open the admin dashboard, verify this email: press the button above.')
+      }
       try {
         const d = await getDoc(doc(db, 'users', u.uid)),
           old = d.exists() ? JSON.parse(d.data().cart || '{}') : {};
