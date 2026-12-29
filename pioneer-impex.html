@@ -3013,6 +3013,7 @@
     #adm button, #adm select, #adm input { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid #bbb; border-radius: 6px; background: #fff; color: #111 }
     #adm button[aria-pressed=true] { background: #111; color: #fff; border-color: #111 }
     #adm input { flex: 1 1 200px }
+    #padd-form[hidden] { display: none }
     #astats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px }
     #astats div, #alist article { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 14px }
     #astats b { display: block; font-size: 22px }
@@ -3028,8 +3029,9 @@
     <div class="in">
       <div class="bar"><h2>Admin dashboard</h2><button type="button" id="acsv">Download orders</button><button type="button" id="ashut">View website</button><button type="button" id="aexit">Log out</button></div>
       <div id="astats"></div>
-      <div class="bar" id="atabs"><button type="button" data-t="orders">Orders</button><button type="button" data-t="customers">Customers</button><button type="button" data-t="enquiries">Enquiries</button></div>
+      <div class="bar" id="atabs"><button type="button" data-t="orders">Orders</button><button type="button" data-t="customers">Customers</button><button type="button" data-t="enquiries">Enquiries</button><button type="button" data-t="products">Products</button></div>
       <div class="bar"><input id="afind" type="search" placeholder="Search name, phone, part…" aria-label="Search"><select id="astatus" aria-label="Filter by status"><option value="">All statuses</option></select></div>
+      <form id="padd-form" class="bar" hidden><input name="pname" placeholder="New product name" aria-label="Product name" maxlength="200" required><input name="price" type="number" min="0" step="0.01" placeholder="Price ₹ (optional)" aria-label="Price"><input name="partNo" placeholder="Part no. (optional)" aria-label="Part number" maxlength="40"><input name="photo" type="file" accept="image/*" aria-label="Product photo"><button>Add product</button></form>
       <p id="amsg2" role="status"></p>
       <div id="alist"></div>
     </div>
@@ -3088,6 +3090,7 @@
       getDocs,
       onSnapshot,
       updateDoc,
+      deleteDoc,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
     const app = initializeApp({
@@ -3251,6 +3254,7 @@ again.type='button';again.textContent='Order again';again.onclick=()=>{for(const
       ].map(([k, v]) => mk('div', {}, mk('b', {textContent: v}), mk('span', {textContent: k}))));
       for (const b of el('atabs').children) b.setAttribute('aria-pressed', b.dataset.t == tab);
       el('astatus').hidden = tab != 'orders';
+      el('padd-form').hidden = tab != 'products';
       const q = el('afind').value.trim().toLowerCase();
       const has = o => !q || JSON.stringify(o).toLowerCase().includes(q);
       let cards = [];
@@ -3279,6 +3283,7 @@ again.type='button';again.textContent='Order again';again.onclick=()=>{for(const
       if (tab == 'enquiries') cards = enquiries.filter(has).map(n => mk('article', {},
         mk('header', {}, mk('strong', {textContent: n.data?.name || 'Enquiry'}), mk('small', {textContent: when(n.created)})),
         ...Object.entries(n.data || {}).filter(([k]) => k != 'name').map(([k, v]) => mk('p', {textContent: k + ': ' + v}))));
+      if (tab == 'products') cards = productCards(q);
       el('alist').replaceChildren(...cards.length ? cards : [mk('p', {textContent: 'Nothing here yet.'})])
     }
 
@@ -3308,6 +3313,116 @@ again.type='button';again.textContent='Order again';again.onclick=()=>{for(const
         if (!k.startsWith('_') && typeof v == 'string') data[k] = v.slice(0, 2000);
       addDoc(collection(db, 'enquiries'), {data, created: serverTimestamp()}).catch(() => {})
     }, true);
+
+    /* PRODUCTS: the admin's additions and removals, applied on top of the built-in catalogue */
+    const baseC = C.slice(),
+      baseG = Object.entries(G).map(([k, v]) => [k, v.slice()]),
+      baseRates = {...RATES},
+      baseRef = {...ref};
+    let products = [];
+    const allNames = () => new Set([...baseG.flatMap(([, v]) => v), ...baseC.map(c => c[0])].filter(Boolean));
+
+    function applyCatalog() {
+      const hidden = new Set(products.filter(p => p.hidden).map(p => p.name)),
+        added = products.filter(p => !p.hidden);
+      const reset = (o, from) => {
+        for (const k of Object.keys(o)) delete o[k];
+        Object.assign(o, from)
+      };
+      reset(RATES, baseRates);
+      reset(ref, baseRef);
+      reset(G, {});
+      if (added.length) G['NEW PRODUCTS'] = added.map(p => p.name);
+      for (const [k, v] of baseG) {
+        const left = v.filter(n => !hidden.has(n));
+        if (left.length) G[k] = left
+      }
+      for (const p of added) {
+        if (typeof p.rate == 'number') RATES[p.name] = p.rate;
+        else delete RATES[p.name];
+        if (p.partNo) ref[p.name] = p.partNo
+      }
+      C.splice(0, C.length,
+        ...added.filter(p => String(p.image).startsWith('data:image/')).map(p => [p.name, p.partNo || '', p.image]),
+        ...baseC.filter(c => !hidden.has(c[0])));
+      for (const k of Object.keys(cart)) if (hidden.has(k)) base(k, 0);
+      for (const b of document.querySelectorAll('#featured [data-k]'))
+        if (hidden.has(b.dataset.k)) (b.closest('#featured > *') || b).hidden = true;
+      photos();
+      list();
+      sync()
+    }
+
+    onSnapshot(collection(db, 'products'), q => {
+      products = q.docs.map(d => ({id: d.id, ...d.data()}));
+      applyCatalog();
+      if (el('adm').open) draw()
+    }, e => console.warn('Products could not be loaded', e.code));
+
+    const told = t => el('amsg2').textContent = t;
+    const failed = e => told((why[e.code] || 'That was not saved.') + ' (' + (e.code || e.message) + ')');
+
+    /* shrink the photo so it fits in one database record */
+    async function shrink(file) {
+      const img = await createImageBitmap(file),
+        s = Math.min(1, 600 / Math.max(img.width, img.height)),
+        c = mk('canvas', {width: Math.round(img.width * s), height: Math.round(img.height * s)}),
+        g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', .82)
+    }
+
+    el('padd-form').onsubmit = async e => {
+      e.preventDefault();
+      const f = e.target, btn = f.querySelector('button'),
+        name = f.elements.pname.value.trim().replace(/\s+/g, ' '),
+        price = f.elements.price.value, file = f.elements.photo.files[0];
+      const hiddenDoc = products.find(p => p.hidden && p.name == name);
+      if (!name) return;
+      if (hiddenDoc) return told('That product was removed earlier. Use Restore below.');
+      if (allNames().has(name) || products.some(p => p.name == name)) return told('A product with this name already exists.');
+      btn.disabled = true;
+      told('Saving…');
+      try {
+        const image = file ? await shrink(file) : '';
+        if (image.length > 700000) throw new Error('Photo is too large');
+        await addDoc(collection(db, 'products'), {
+          name,
+          rate: price === '' ? null : Number(price),
+          partNo: f.elements.partNo.value.trim(),
+          image,
+          hidden: false
+        });
+        f.reset();
+        told('Added: ' + name)
+      } catch (err) {
+        failed(err)
+      }
+      btn.disabled = false
+    };
+
+    function productCards(q) {
+      const row = (name, info, text, action) => mk('article', {},
+        mk('header', {}, mk('strong', {textContent: name}), mk('small', {textContent: info}), mk('button', {type: 'button', textContent: text, onclick: action})));
+      const match = n => n.toLowerCase().includes(q);
+      const cost = v => typeof v == 'number' ? money(v) : Array.isArray(v) ? v.map(money).join(' / ') : 'Price on request';
+      const removeDoc = (p, done) => deleteDoc(doc(db, 'products', p.id)).then(() => told(done)).catch(failed);
+      const added = products.filter(p => !p.hidden && match(p.name)).map(p =>
+        row(p.name, cost(p.rate) + ' · added by you', 'Delete', () => {
+          if (confirm('Delete "' + p.name + '"?')) removeDoc(p, 'Deleted: ' + p.name)
+        }));
+      const removed = products.filter(p => p.hidden && match(p.name)).map(p =>
+        row(p.name, 'removed from website', 'Restore', () => removeDoc(p, 'Restored: ' + p.name)));
+      const gone = new Set(products.map(p => p.name));
+      const found = q.length < 2 ? [] : [...allNames()].filter(n => match(n) && !gone.has(n));
+      const built = found.slice(0, 50).map(n => row(n, cost(baseRates[n]), 'Delete', () => {
+        if (confirm('Remove "' + n + '" from the website?')) addDoc(collection(db, 'products'), {name: n, rate: null, partNo: '', image: '', hidden: true}).then(() => told('Removed: ' + n)).catch(failed)
+      }));
+      const hint = mk('p', {textContent: q.length < 2 ? 'To delete a product, type its name in the search box.' : found.length > 50 ? 'Showing 50 of ' + found.length + '. Type more to narrow it.' : ''});
+      return [hint, ...added, ...built, ...removed]
+    }
 
     onAuthStateChanged(auth, async u => {
       user = u;
