@@ -3319,6 +3319,11 @@ again.type='button';again.textContent='Order again';again.onclick=()=>{for(const
       unwatch();
       if (!u) return;
       if (isAdmin(u)) {
+        /* fetch a fresh sign-in token: an old one can still say the email is unverified */
+        try { await u.getIdToken(true) } catch (e) {}
+        if (user !== u) return;
+        el('amsg2').textContent = '';
+        unwatch();
         watch();
         openDashboard()
       }
